@@ -58,6 +58,7 @@ export function useDiscard(game: GameState): Discard {
     commit: () => {
       if (pending !== null) {
         dispatch(cardDiscarded({ cardId: pending.cardId, skipTargetId: pending.skipTarget?.id }));
+        setPending(null);
       }
     },
   };

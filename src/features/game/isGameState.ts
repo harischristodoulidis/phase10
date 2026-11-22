@@ -14,7 +14,13 @@ const VIEWS = [
 ] as const satisfies readonly GameView[];
 const STEPS = ['draw', 'play', 'done'] as const satisfies readonly TurnStep[];
 const CARD_KINDS = ['number', 'wild', 'skip'] as const;
-const PLAYER_FLAGS = ['hasLaidDown', 'isSkipped', 'wasSkippedThisRound', 'isSittingOut'] as const;
+const PLAYER_FLAGS = [
+  'isBot',
+  'hasLaidDown',
+  'isSkipped',
+  'wasSkippedThisRound',
+  'isSittingOut',
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -85,18 +91,30 @@ function guessFinisherIds(players: Record<string, unknown>[], isTiebreak: unknow
     .map((player) => player.id);
 }
 
+// Games saved before computer players existed have only human players.
+function withBotFlags(players: unknown[]): unknown[] {
+  return players.map((player) =>
+    isRecord(player) && !('isBot' in player) ? { ...player, isBot: false } : player
+  );
+}
+
 export function upgradeSavedGame(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.players)) {
     return value;
   }
-  if ('isTiebreak' in value && 'finisherIds' in value) {
+  const hasBotFlags = value.players.every((player) => !isRecord(player) || 'isBot' in player);
+  if (hasBotFlags && 'isTiebreak' in value && 'finisherIds' in value) {
     return value;
+  }
+  const upgraded = { ...value, players: withBotFlags(value.players) };
+  if ('isTiebreak' in value && 'finisherIds' in value) {
+    return upgraded;
   }
   const players = value.players.filter(isRecord);
   const isTiebreak = 'isTiebreak' in value ? value.isTiebreak : guessTiebreak(value, players);
   const finisherIds =
     'finisherIds' in value ? value.finisherIds : guessFinisherIds(players, isTiebreak);
-  return { ...value, isTiebreak, finisherIds };
+  return { ...upgraded, isTiebreak, finisherIds };
 }
 
 // Saved data can come from an older version or be edited by hand, so check it deeply

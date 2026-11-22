@@ -228,7 +228,13 @@ export function useTurnState(game: GameState): TurnState {
     arrangeHand: (cardIds) =>
       dispatch(handArranged([...cardIds, ...placement.placedIds, ...pendingIds(discard.pending)])),
     pickSkipTarget: discard.pickSkipTarget,
-    nextPlayer: discard.commit,
+    // Without a handoff in between, the same player can be up again, so clear this turn's state.
+    nextPlayer: () => {
+      discard.commit();
+      placement.remove(placement.placedIds);
+      setSelectedIds([]);
+      setError(null);
+    },
     cancelSkipTarget: discard.cancelSkipTarget,
   };
 }

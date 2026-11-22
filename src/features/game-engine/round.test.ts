@@ -3,11 +3,24 @@ import { describe, expect, it } from 'vite-plus/test';
 import { DECK_SIZE, HAND_SIZE, SEAT_COLORS } from './constants';
 import { startGame, startNextRound } from './round';
 import { skipTargets } from './skip';
-import { group, makePlayer, makeState, num, nums, skip, unwrap, wild } from './testUtils';
+import {
+  bots,
+  group,
+  humans,
+  makePlayer,
+  makeState,
+  num,
+  nums,
+  skip,
+  unwrap,
+  wild,
+} from './testUtils';
 import { discard } from './turn';
 import type { Card, GameState } from './types';
 
 const NAMES = ['Haris', 'Maria', 'Sam', 'Ana', 'Leo', 'Kim'];
+
+const seats = (count: number) => humans(...NAMES.slice(0, count));
 
 function topIsSkip(state: GameState): boolean {
   return state.discardPile.at(-1)?.kind === 'skip';
@@ -15,8 +28,19 @@ function topIsSkip(state: GameState): boolean {
 
 function findGame(predicate: (state: GameState) => boolean): GameState {
   for (let seed = 1; seed < 5000; seed++) {
-    const state = unwrap(startGame(NAMES.slice(0, 3), seed));
+    const state = unwrap(startGame(seats(3), seed));
     if (predicate(state)) {
+      return state;
+    }
+  }
+  throw new Error('No seed found.');
+}
+
+// A game with two humans and a bot whose first turn goes to a bot or a human.
+function findSeat(isBot: boolean): GameState {
+  for (let seed = 1; seed < 500; seed++) {
+    const state = unwrap(startGame([...humans('Haris', 'Maria'), ...bots(1)], seed));
+    if (state.players[state.currentPlayerIndex].isBot === isBot) {
       return state;
     }
   }
@@ -29,7 +53,7 @@ function allCards(state: GameState): Card[] {
 
 describe('startGame', () => {
   it.each([2, 3, 4, 5, 6])('deals a new game for %i players', (count) => {
-    const state = unwrap(startGame(NAMES.slice(0, count), 7));
+    const state = unwrap(startGame(seats(count), 7));
 
     expect(state.players.map((p) => [p.id, p.name, p.color, p.phase, p.score])).toEqual(
       NAMES.slice(0, count).map((name, i) => [`p${i + 1}`, name, SEAT_COLORS[i], 1, 0])
@@ -49,28 +73,56 @@ describe('startGame', () => {
   });
 
   it('rejects fewer than 2 or more than 6 players', () => {
-    expect(startGame(['Haris'], 1)).toEqual({ ok: false, reason: 'Choose 2 to 6 players.' });
-    expect(startGame([...NAMES, 'Zoe'], 1)).toEqual({
+    expect(startGame(humans('Haris'), 1)).toEqual({ ok: false, reason: 'Choose 2 to 6 players.' });
+    expect(startGame(humans(...NAMES, 'Zoe'), 1)).toEqual({
       ok: false,
       reason: 'Choose 2 to 6 players.',
     });
   });
 
   it('rejects a blank name and trims names', () => {
-    expect(startGame(['Haris', '  '], 1)).toEqual({
+    expect(startGame(humans('Haris', '  '), 1)).toEqual({
       ok: false,
       reason: 'Every player needs a name.',
     });
-    expect(unwrap(startGame([' Haris ', 'Maria'], 1)).players[0].name).toBe('Haris');
+    expect(unwrap(startGame(humans(' Haris ', 'Maria'), 1)).players[0].name).toBe('Haris');
   });
 
   it('deals the same game for the same seed', () => {
-    expect(unwrap(startGame(NAMES.slice(0, 3), 9))).toEqual(
-      unwrap(startGame(NAMES.slice(0, 3), 9))
-    );
-    expect(unwrap(startGame(NAMES.slice(0, 3), 9))).not.toEqual(
-      unwrap(startGame(NAMES.slice(0, 3), 10))
-    );
+    expect(unwrap(startGame(seats(3), 9))).toEqual(unwrap(startGame(seats(3), 9)));
+    expect(unwrap(startGame(seats(3), 9))).not.toEqual(unwrap(startGame(seats(3), 10)));
+  });
+
+  it('marks computer players and needs at least one human', () => {
+    const mixed = [
+      { name: 'Haris', isBot: false },
+      { name: 'Bot 2', isBot: true },
+    ];
+
+    expect(unwrap(startGame(mixed, 1)).players.map((p) => p.isBot)).toEqual([false, true]);
+    expect(startGame([{ ...mixed[1], name: 'Bot 1' }, mixed[1]], 1)).toEqual({
+      ok: false,
+      reason: 'At least one player must be human.',
+    });
+  });
+
+  it('skips the handoff for a bot and for the only human at the table', () => {
+    const vsBots = (seed: number) =>
+      unwrap(startGame([{ name: 'Haris', isBot: false }, ...bots(2)], seed));
+
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(vsBots(seed).view).toBe('turn');
+    }
+  });
+
+  it('keeps the handoff before a human turn when two humans play', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = unwrap(startGame([...humans('Haris', 'Maria'), ...bots(1)], seed));
+      const first = game.players[game.currentPlayerIndex];
+      expect(game.view).toBe(first.isBot ? 'turn' : 'handoff');
+    }
+    const humanFirst = findSeat(false);
+    expect(humanFirst.view).toBe('handoff');
   });
 
   it('skips the first player when the first card is a Skip, using up their skip', () => {

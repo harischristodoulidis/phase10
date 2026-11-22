@@ -1,15 +1,42 @@
 import { createSelector } from '@reduxjs/toolkit';
 
 import type { RootState } from '@app/store';
-import type { PlayerCount } from '@features/game-engine';
+import type { PlayerCount, Seat } from '@features/game-engine';
+
+import { SETUP_COPY } from './constants';
 
 export const selectPlayerCount = (state: RootState): PlayerCount => state.setup.playerCount;
 
 const selectNames = (state: RootState) => state.setup.names;
 
+const selectBots = (state: RootState) => state.setup.bots;
+
 export const selectActiveNames = createSelector([selectNames, selectPlayerCount], (names, count) =>
   names.slice(0, count)
 );
 
-export const selectCanStart = (state: RootState): boolean =>
-  selectActiveNames(state).every((name) => name.trim() !== '');
+export const selectActiveBots = createSelector([selectBots, selectPlayerCount], (bots, count) =>
+  bots.slice(0, count)
+);
+
+// A bot seat left blank gets a default name that no other seat already uses.
+function defaultBotName(seat: number, taken: readonly string[]): string {
+  const name = SETUP_COPY.botName(seat + 1);
+  return taken.includes(name) ? SETUP_COPY.botNameTaken(seat + 1) : name;
+}
+
+export const selectActiveSeats = createSelector(
+  [selectActiveNames, selectActiveBots],
+  (names, bots): Seat[] => {
+    const typed = names.map((name) => name.trim());
+    return typed.map((name, seat) => {
+      const isBot = bots[seat] ?? false;
+      return { name: name === '' && isBot ? defaultBotName(seat, typed) : name, isBot };
+    });
+  }
+);
+
+export const selectCanStart = (state: RootState): boolean => {
+  const seats = selectActiveSeats(state);
+  return seats.every((seat) => seat.name !== '') && seats.some((seat) => !seat.isBot);
+};

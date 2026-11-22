@@ -5,7 +5,16 @@ import { playerCountChanged } from '@features/setup';
 
 import { loadPersistedState, makeStore, STORAGE_KEY } from './store';
 
-const validSetup = { playerCount: 3, names: ['A', 'B', 'C', '', '', ''] };
+const names = ['A', 'B', 'C', '', '', ''];
+const validSetup = {
+  playerCount: 3,
+  names,
+  bots: [false, true, false, false, false, false],
+};
+const seats = [
+  { name: 'A', isBot: false },
+  { name: 'B', isBot: true },
+];
 
 afterEach(() => localStorage.clear());
 
@@ -14,6 +23,14 @@ describe('store persistence', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ setup: validSetup }));
 
     expect(loadPersistedState()).toEqual({ setup: validSetup });
+  });
+
+  it('loads a setup saved before computer players existed', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ setup: { playerCount: 3, names } }));
+
+    expect(loadPersistedState()).toEqual({
+      setup: { playerCount: 3, names, bots: names.map(() => false) },
+    });
   });
 
   it('discards an invalid saved setup', () => {
@@ -40,7 +57,7 @@ describe('store persistence', () => {
 
   it('loads a saved game and drops an invalid one', () => {
     const store = makeStore();
-    store.dispatch(gameStarted(['A', 'B']));
+    store.dispatch(gameStarted(seats));
     const { game } = store.getState();
 
     expect(loadPersistedState()).toEqual({ setup: store.getState().setup, game });
@@ -51,7 +68,7 @@ describe('store persistence', () => {
 
   it('loads a game saved before the tiebreak flag and finisher list existed', () => {
     const store = makeStore();
-    store.dispatch(gameStarted(['A', 'B']));
+    store.dispatch(gameStarted(seats));
     const { game } = store.getState();
     if (game === null) {
       throw new Error('No game started.');
@@ -60,5 +77,20 @@ describe('store persistence', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ game: oldGame }));
 
     expect(loadPersistedState().game).toEqual({ ...oldGame, isTiebreak: false, finisherIds: [] });
+  });
+
+  it('loads a game saved before computer players existed', () => {
+    const store = makeStore();
+    store.dispatch(gameStarted(seats));
+    const { game } = store.getState();
+    if (game === null) {
+      throw new Error('No game started.');
+    }
+    const oldPlayers = game.players.map((player) =>
+      Object.fromEntries(Object.entries(player).filter(([key]) => key !== 'isBot'))
+    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ game: { ...game, players: oldPlayers } }));
+
+    expect(loadPersistedState().game?.players.map((p) => p.isBot)).toEqual([false, false]);
   });
 });

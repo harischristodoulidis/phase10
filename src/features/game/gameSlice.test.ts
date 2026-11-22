@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { currentPlayer, startGame, type GameState, type Group } from '@features/game-engine';
 
 import {
+  botMoved,
   cardDiscarded,
   cardDrawn,
   cardHit,
@@ -14,7 +15,7 @@ import {
   nextRoundStarted,
   phaseLaidDown,
 } from './gameSlice';
-import { makeGame, num, skip, wild } from './test/makeGame';
+import { humans, makeGame, num, skip, wild, withPlayer } from './test/makeGame';
 
 const setOfFours = (): Group => ({ id: 'g1', type: 'set', cards: [num(4), num(4), num(4)] });
 
@@ -32,16 +33,44 @@ describe('gameSlice', () => {
     expect(gameReducer(undefined, { type: 'unknown' })).toBeNull();
   });
 
-  it('starts a game from the names and the prepared seed', () => {
-    const action = gameStarted(['Ana', 'Ben']);
-    const expected = startGame(['Ana', 'Ben'], action.payload.seed);
+  it('starts a game from the seats and the prepared seed', () => {
+    const seats = [...humans('Ana'), { name: 'Bot 2', isBot: true }];
+    const action = gameStarted(seats);
+    const expected = startGame(seats, action.payload.seed);
 
     expect(typeof action.payload.seed).toBe('number');
     expect(expected.ok && gameReducer(null, action)).toEqual(expected.ok && expected.value);
   });
 
   it('ignores a start the engine rejects', () => {
-    expect(gameReducer(null, gameStarted(['Solo']))).toBeNull();
+    expect(gameReducer(null, gameStarted(humans('Solo')))).toBeNull();
+  });
+
+  it('plays a bot’s move, and only on a bot’s turn', () => {
+    const game = makeGame([num(1)]);
+    const bot = withPlayer(game, 'Ana', { isBot: true });
+    const move = { kind: 'draw', source: 'deck' } as const;
+
+    expect(gameReducer(game, botMoved(move))).toBe(game);
+    expect(gameReducer(bot, botMoved(move))?.turnStep).toBe('play');
+  });
+
+  it('ignores a bot’s move once the round is over', () => {
+    const over = withPlayer(makeGame([], { view: 'roundSummary', turnStep: 'done' }), 'Ana', {
+      isBot: true,
+    });
+
+    expect(gameReducer(over, botMoved({ kind: 'discard', cardId: 'x' }))).toBe(over);
+  });
+
+  it('falls back to its own choice when a bot’s move is refused', () => {
+    const bot = withPlayer(makeGame([num(1), num(2)], { turnStep: 'play' }), 'Ana', {
+      isBot: true,
+    });
+    const next = gameReducer(bot, botMoved({ kind: 'discard', cardId: 'missing' }));
+
+    expect(next?.currentPlayerIndex).toBe(1);
+    expect(next?.discardPile).toHaveLength(2);
   });
 
   it('reveals the hand on handoff', () => {

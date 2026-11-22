@@ -34,9 +34,12 @@ export type Group = { id: string; type: GroupType; cards: Card[] };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: string };
 
+export type Seat = { name: string; isBot: boolean };
+
 export type Player = {
   id: string;
   name: string;
+  isBot: boolean;
   color: SeatColor;
   phase: PhaseNumber;
   score: number;

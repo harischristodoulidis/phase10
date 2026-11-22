@@ -1,17 +1,22 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import {
+  applyBotMove,
   arrangeHand,
+  currentPlayer,
   discard,
   draw,
   hit,
   layDown,
+  resolveBotMove,
   revealHand,
   startGame,
   startNextRound,
+  type BotMove,
   type DrawSource,
   type GameState,
   type Result,
+  type Seat,
 } from '@features/game-engine';
 
 type GameSliceState = GameState | null;
@@ -33,13 +38,20 @@ export const gameSlice = createSlice({
   initialState: null as GameSliceState,
   reducers: {
     gameStarted: {
-      reducer(state, action: PayloadAction<{ names: string[]; seed: number }>) {
-        const result = startGame(action.payload.names, action.payload.seed);
+      reducer(state, action: PayloadAction<{ seats: Seat[]; seed: number }>) {
+        const result = startGame(action.payload.seats, action.payload.seed);
         return result.ok ? result.value : state;
       },
-      prepare(names: readonly string[]) {
-        return { payload: { names: [...names], seed: Date.now() } };
+      prepare(seats: readonly Seat[]) {
+        return { payload: { seats: seats.map((seat) => ({ ...seat })), seed: Date.now() } };
       },
+    },
+    // A refused move (say, a bad answer from a remote decider) falls back to the local bot.
+    botMoved(state, action: PayloadAction<BotMove>) {
+      if (state === null || state.view !== 'turn' || !currentPlayer(state).isBot) {
+        return state;
+      }
+      return apply(state, (game) => applyBotMove(game, resolveBotMove(game, action.payload)));
     },
     handRevealed(state) {
       return apply(state, revealHand);
@@ -71,6 +83,7 @@ export const gameSlice = createSlice({
 });
 
 export const {
+  botMoved,
   gameStarted,
   handRevealed,
   handArranged,

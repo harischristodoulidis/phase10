@@ -1,8 +1,14 @@
 export { SetupPage } from './pages/SetupPage';
 export type { SetupState } from './types';
-export { isSetupState } from './isSetupState';
-export { selectActiveNames, selectCanStart, selectPlayerCount } from './selectors';
+export { isSetupState, upgradeSavedSetup } from './isSetupState';
 export {
+  selectActiveNames,
+  selectActiveSeats,
+  selectCanStart,
+  selectPlayerCount,
+} from './selectors';
+export {
+  playerBotToggled,
   playerCountChanged,
   playerNameChanged,
   setupReducer,

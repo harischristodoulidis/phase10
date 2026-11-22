@@ -4,8 +4,8 @@ import { SEAT_COLORS } from './constants';
 import { createDeck, deal, dealerForFirstRound, leftOf, shuffle } from './deck';
 import { PHASES } from './phases';
 import { handPoints } from './scoring';
-import { currentPlayer, fail, nextActive } from './turnState';
-import type { GameState, PhaseNumber, Player, PlayerCount, Result } from './types';
+import { currentPlayer, fail, nextActive, turnView } from './turnState';
+import type { GameState, PhaseNumber, Player, PlayerCount, Result, Seat } from './types';
 
 function isPlayerCount(count: number): count is PlayerCount {
   return Number.isInteger(count) && count >= 2 && count <= 6;
@@ -15,18 +15,22 @@ function nextPhase(phase: PhaseNumber): PhaseNumber {
   return PHASES.find((requirement) => requirement.phase === phase + 1)?.phase ?? phase;
 }
 
-export function startGame(names: readonly string[], seed: number): Result<GameState> {
-  const count = names.length;
+export function startGame(seats: readonly Seat[], seed: number): Result<GameState> {
+  const count = seats.length;
   if (!isPlayerCount(count)) {
     return fail('Choose 2 to 6 players.');
   }
-  const trimmed = names.map((name) => name.trim());
-  if (trimmed.some((name) => name === '')) {
+  const trimmed = seats.map((seat) => ({ ...seat, name: seat.name.trim() }));
+  if (trimmed.some((seat) => seat.name === '')) {
     return fail('Every player needs a name.');
   }
-  const players = trimmed.map((name, i): Player => ({
+  if (trimmed.every((seat) => seat.isBot)) {
+    return fail('At least one player must be human.');
+  }
+  const players = trimmed.map(({ name, isBot }, i): Player => ({
     id: `p${i + 1}`,
     name,
+    isBot,
     color: SEAT_COLORS[i],
     phase: 1,
     score: 0,
@@ -88,14 +92,15 @@ function startRound(state: GameState): GameState {
       wasSkippedThisRound: startsWithSkip && i === first,
     };
   });
+  const currentPlayerIndex = startsWithSkip ? nextActive(players, first) : first;
   return {
     ...state,
     players,
     drawPile: dealt.drawPile,
     discardPile: dealt.discardPile,
-    currentPlayerIndex: startsWithSkip ? nextActive(players, first) : first,
+    currentPlayerIndex,
     turnStep: 'draw',
-    view: 'handoff',
+    view: turnView(players, currentPlayerIndex),
     lastAction: startsWithSkip
       ? `The first card is a Skip · ${players[first].name}'s turn was skipped`
       : null,

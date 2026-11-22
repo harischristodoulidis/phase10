@@ -6,13 +6,19 @@ import { TURN_COPY } from '../constants';
 
 type TurnHeadingProps = {
   player: Player;
+  eyebrow?: string;
+  lastAction?: string | null;
 };
 
-export function TurnHeading({ player }: TurnHeadingProps) {
+export function TurnHeading({
+  player,
+  eyebrow = TURN_COPY.eyebrow,
+  lastAction = null,
+}: TurnHeadingProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold tracking-[0.06em] text-table-muted uppercase">
-        {TURN_COPY.eyebrow}
+        {eyebrow}
       </span>
       <h1
         ref={focusOnMount}
@@ -25,6 +31,9 @@ export function TurnHeading({ player }: TurnHeadingProps) {
         {TURN_COPY.phase(player.phase)}
         <strong className="text-white">{getPhase(player.phase).label}</strong>
       </p>
+      {lastAction !== null && lastAction !== '' && (
+        <p className="text-sm text-table-muted">{TURN_COPY.lastAction(lastAction)}</p>
+      )}
     </div>
   );
 }

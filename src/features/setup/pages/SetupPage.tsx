@@ -7,8 +7,13 @@ import { PlayerNameList } from '../components/PlayerNameList';
 import { SetupHeader } from '../components/SetupHeader';
 import { StartGameButton } from '../components/StartGameButton';
 import { PLAYER_COUNTS, SETUP_COPY } from '../constants';
-import { selectActiveNames, selectPlayerCount } from '../selectors';
-import { playerCountChanged, playerNameChanged } from '../setupSlice';
+import {
+  selectActiveBots,
+  selectActiveNames,
+  selectActiveSeats,
+  selectPlayerCount,
+} from '../selectors';
+import { playerBotToggled, playerCountChanged, playerNameChanged } from '../setupSlice';
 
 const COUNT_HEADING_ID = 'setup-count-heading';
 const NAMES_HEADING_ID = 'setup-names-heading';
@@ -17,7 +22,10 @@ export function SetupPage() {
   const dispatch = useAppDispatch();
   const playerCount = useAppSelector(selectPlayerCount);
   const names = useAppSelector(selectActiveNames);
-  const firstPlayer = names[0]?.trim() || SETUP_COPY.placeholder(1);
+  const bots = useAppSelector(selectActiveBots);
+  const seats = useAppSelector(selectActiveSeats);
+  const firstPlayer = seats[0]?.name || SETUP_COPY.placeholder(1);
+  const botCount = bots.filter(Boolean).length;
 
   return (
     <>
@@ -47,13 +55,19 @@ export function SetupPage() {
           </h2>
           <PlayerNameList
             names={names}
+            bots={bots}
             labelledBy={NAMES_HEADING_ID}
             onNameChange={(seat, name) => dispatch(playerNameChanged({ seat, name }))}
+            onBotToggle={(seat) => dispatch(playerBotToggled(seat))}
           />
           <p className="text-sm text-muted">{SETUP_COPY.orderNote}</p>
         </Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-[15px] text-muted">{SETUP_COPY.summary(playerCount, firstPlayer)}</p>
+          <p className="text-[15px] text-muted">
+            {botCount === playerCount
+              ? SETUP_COPY.needsHuman
+              : SETUP_COPY.summary(playerCount, botCount, firstPlayer)}
+          </p>
           <StartGameButton />
         </div>
       </main>

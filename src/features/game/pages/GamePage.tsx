@@ -1,10 +1,12 @@
 import { Navigate } from 'react-router';
 
 import { useAppSelector } from '@app/hooks';
+import { currentPlayer } from '@features/game-engine';
 
 import { assertNever } from '@lib/assertNever';
 
 import { selectGame } from '../selectors';
+import { BotTurnPage } from './BotTurnPage';
 import { GameOverPage } from './GameOverPage';
 import { HandoffPage } from './HandoffPage';
 import { RoundSummaryPage } from './RoundSummaryPage';
@@ -19,7 +21,11 @@ export function GamePage() {
 
   switch (game.view) {
     case 'turn':
-      return <TurnPage game={game} />;
+      return currentPlayer(game).isBot ? (
+        <BotTurnPage key={currentPlayer(game).id} game={game} />
+      ) : (
+        <TurnPage game={game} />
+      );
     case 'handoff':
       return <HandoffPage game={game} />;
     case 'roundSummary':

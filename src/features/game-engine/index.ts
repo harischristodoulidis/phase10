@@ -13,6 +13,7 @@ export type {
   Player,
   PlayerCount,
   Result,
+  Seat,
   SeatColor,
   TurnStep,
   WildCard,
@@ -29,5 +30,11 @@ export { cardPoints, handPoints } from './scoring';
 export { skipTargets } from './skip';
 export { describeCard, discard, hit, layDown, revealHand } from './turn';
 export { currentPlayer, nextActive } from './turnState';
+export type { BotOpponent, BotView, TableGroup } from './botView';
+export { botView } from './botView';
+export type { BotMove } from './botMove';
+export { applyBotMove, chooseBotMove, resolveBotMove } from './botMove';
+export type { PhasePlan } from './phasePlan';
+export { planPhase } from './phasePlan';
 export type { GroupDraft, SlotFill } from './validatePhase';
 export { fillSlots, validatePhase, validateSlots } from './validatePhase';

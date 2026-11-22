@@ -8,16 +8,16 @@ import { Button } from '@ui/Button';
 import { Icon } from '@ui/Icon';
 
 import { SETUP_COPY } from '../constants';
-import { selectActiveNames, selectCanStart } from '../selectors';
+import { selectActiveSeats, selectCanStart } from '../selectors';
 
 export function StartGameButton() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const names = useAppSelector(selectActiveNames);
+  const seats = useAppSelector(selectActiveSeats);
   const canStart = useAppSelector(selectCanStart);
 
   function startGame() {
-    dispatch(gameStarted(names));
+    dispatch(gameStarted(seats));
     void navigate('/game');
   }
 

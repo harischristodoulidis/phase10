@@ -8,6 +8,7 @@ import {
   type GameState,
   type Group,
   type Player,
+  type Seat,
 } from '@features/game-engine';
 
 let nextId = 0;
@@ -31,9 +32,13 @@ export function setOf(value: CardValue, id: string): Group {
   return { id, type: 'set', cards: [num(value), num(value, 'green'), num(value, 'yellow')] };
 }
 
+export function humans(...names: string[]): Seat[] {
+  return names.map((name) => ({ name, isBot: false }));
+}
+
 // A three-player game on Ana's turn, with her hand and any state fields replaced.
 export function makeGame(hand: Card[], overrides: Partial<GameState> = {}): GameState {
-  const started = startGame(['Ana', 'Ben', 'Cy'], 1);
+  const started = startGame(humans('Ana', 'Ben', 'Cy'), 1);
   if (!started.ok) {
     throw new Error(started.reason);
   }

@@ -91,6 +91,17 @@ describe('upgradeSavedGame', () => {
     });
   });
 
+  it('marks every player in a save from before computer players as human', () => {
+    const game = makeGame([]);
+    const players = game.players.map((player) =>
+      Object.fromEntries(Object.entries(player).filter(([key]) => key !== 'isBot'))
+    );
+    const upgraded = upgradeSavedGame({ ...game, players });
+
+    expect(isGameState(upgraded)).toBe(true);
+    expect(upgraded).toMatchObject({ players: players.map(() => ({ isBot: false })) });
+  });
+
   it('leaves current saves and junk alone', () => {
     const game = { ...makeGame([]), isTiebreak: true, finisherIds: ['p2'] };
 

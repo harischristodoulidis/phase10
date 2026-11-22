@@ -4,7 +4,14 @@ import { draw } from './draw';
 import { skipTargets } from './skip';
 import { group, ids, makePlayer, makeState, num, nums, skip, unwrap, wild } from './testUtils';
 import { discard, hit, layDown, revealHand } from './turn';
-import type { Card } from './types';
+import type { Card, GameState } from './types';
+
+function withBot(state: GameState, index: number): GameState {
+  return {
+    ...state,
+    players: state.players.map((p, i) => (i === index ? { ...p, isBot: true } : p)),
+  };
+}
 
 describe('revealHand', () => {
   it('shows the cards after the handoff', () => {
@@ -251,6 +258,37 @@ describe('discard', () => {
     expect(next.turnStep).toBe('draw');
     expect(next.view).toBe('handoff');
     expect(next.lastAction).toBe('Haris discarded a green 5');
+  });
+
+  it('skips the handoff before a bot, and before the only human at the table', () => {
+    const toBot = withBot(base, 1);
+    const toLoneHuman = { ...withBot(withBot(base, 1), 2), currentPlayerIndex: 2 };
+
+    expect(unwrap(discard(toBot, five.id)).view).toBe('turn');
+    expect(unwrap(discard(toLoneHuman, toLoneHuman.players[2].hand[0].id)).view).toBe('turn');
+  });
+
+  it('keeps the handoff between humans when two or more humans play', () => {
+    const toHuman = withBot(base, 2);
+    const pastSkippedBot = {
+      ...withBot(base, 1),
+      players: withBot(base, 1).players.map((p, i) => (i === 1 ? { ...p, isSkipped: true } : p)),
+    };
+
+    expect(unwrap(discard(toHuman, five.id)).view).toBe('handoff');
+    const next = unwrap(discard(pastSkippedBot, five.id));
+    expect([next.currentPlayerIndex, next.view]).toEqual([2, 'handoff']);
+  });
+
+  it('counts only humans still playing when a tiebreak sits some out', () => {
+    const sittingOut = {
+      ...withBot(base, 2),
+      players: withBot(base, 2).players.map((p, i) => (i === 1 ? { ...p, isSittingOut: true } : p)),
+      currentPlayerIndex: 2,
+    };
+
+    const next = unwrap(discard(sittingOut, sittingOut.players[2].hand[0].id));
+    expect([next.currentPlayerIndex, next.view]).toEqual([0, 'turn']);
   });
 
   it('wraps from the last player to the first', () => {

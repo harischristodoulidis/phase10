@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { playerCountChanged, playerNameChanged, setupReducer, setupReset } from './setupSlice';
+import {
+  playerBotToggled,
+  playerCountChanged,
+  playerNameChanged,
+  setupReducer,
+  setupReset,
+} from './setupSlice';
 
 const initial = setupReducer(undefined, { type: '@@init' });
 
 describe('setupSlice', () => {
-  it('starts with 4 players and 6 empty names', () => {
-    expect(initial).toEqual({ playerCount: 4, names: ['', '', '', '', '', ''] });
+  it('starts with 4 players, 6 empty names and no bots', () => {
+    expect(initial).toEqual({
+      playerCount: 4,
+      names: ['', '', '', '', '', ''],
+      bots: [false, false, false, false, false, false],
+    });
+  });
+
+  it('playerBotToggled switches one seat between human and bot', () => {
+    const once = setupReducer(initial, playerBotToggled(2));
+
+    expect(once.bots).toEqual([false, false, true, false, false, false]);
+    expect(setupReducer(once, playerBotToggled(2)).bots).toEqual(initial.bots);
+    expect(setupReducer(initial, playerBotToggled(6))).toEqual(initial);
   });
 
   it('playerCountChanged sets the count and keeps typed names', () => {

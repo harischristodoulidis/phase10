@@ -5,7 +5,7 @@ import { orderHits } from './hit';
 import { getPhase } from './phases';
 import { endRound } from './round';
 import { applySkip } from './skip';
-import { currentPlayer, fail, stepError, updateCurrent } from './turnState';
+import { currentPlayer, fail, stepError, turnView, updateCurrent } from './turnState';
 import type { Card, GameState, Result } from './types';
 import { validateSlots } from './validatePhase';
 
@@ -173,7 +173,7 @@ function advance(state: GameState): GameState {
     players,
     currentPlayerIndex: index,
     turnStep: 'draw',
-    view: 'handoff',
+    view: turnView(players, index),
     lastAction: messages.join(' · '),
   };
 }

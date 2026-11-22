@@ -28,6 +28,12 @@ export function stepError(state: GameState, expected: TurnStep): string | null {
   return expected === 'draw' ? "You've already drawn a card this turn." : 'Draw a card first.';
 }
 
+// Bots, and the only human still playing, need no handoff screen.
+export function turnView(players: readonly Player[], index: number): 'handoff' | 'turn' {
+  const humans = players.filter((player) => !player.isBot && !player.isSittingOut).length;
+  return players[index].isBot || humans <= 1 ? 'turn' : 'handoff';
+}
+
 export function nextActive(players: readonly Player[], index: number): number {
   let next = leftOf(index, players.length);
   while (players[next].isSittingOut) {

@@ -5,6 +5,7 @@ import { Button } from '@ui/Button';
 import { Icon } from '@ui/Icon';
 
 import { HANDOFF_COPY } from '../constants';
+import { CardBack } from './CardBack';
 import { TableStage } from './TableStage';
 
 type HandoffTableProps = {
@@ -21,10 +22,7 @@ export function HandoffTable({ player, lastAction, onReveal }: HandoffTableProps
       decor={
         <div aria-hidden="true" className="flex gap-2.5">
           {CARD_BACKS.map((rotation) => (
-            <div
-              key={rotation}
-              className={`h-[104px] w-[72px] rounded-xl border-3 border-surface bg-table-back ${rotation}`}
-            />
+            <CardBack key={rotation} className={rotation} />
           ))}
         </div>
       }

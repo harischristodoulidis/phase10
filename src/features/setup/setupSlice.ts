@@ -8,7 +8,12 @@ import type { SetupState } from './types';
 const initialState: SetupState = {
   playerCount: DEFAULT_PLAYER_COUNT,
   names: Array.from({ length: MAX_PLAYERS }, () => ''),
+  bots: Array.from({ length: MAX_PLAYERS }, () => false),
 };
+
+function isSeat(seat: number): boolean {
+  return Number.isInteger(seat) && seat >= 0 && seat < MAX_PLAYERS;
+}
 
 export const setupSlice = createSlice({
   name: 'setup',
@@ -19,8 +24,14 @@ export const setupSlice = createSlice({
     },
     playerNameChanged(state, action: PayloadAction<{ seat: number; name: string }>) {
       const { seat, name } = action.payload;
-      if (Number.isInteger(seat) && seat >= 0 && seat < MAX_PLAYERS) {
+      if (isSeat(seat)) {
         state.names[seat] = name;
+      }
+    },
+    playerBotToggled(state, action: PayloadAction<number>) {
+      const seat = action.payload;
+      if (isSeat(seat)) {
+        state.bots[seat] = !state.bots[seat];
       }
     },
     setupReset() {
@@ -29,5 +40,6 @@ export const setupSlice = createSlice({
   },
 });
 
-export const { playerCountChanged, playerNameChanged, setupReset } = setupSlice.actions;
+export const { playerBotToggled, playerCountChanged, playerNameChanged, setupReset } =
+  setupSlice.actions;
 export const setupReducer = setupSlice.reducer;

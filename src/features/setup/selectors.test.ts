@@ -2,10 +2,21 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import type { RootState } from '@app/store';
 
-import { selectActiveNames, selectCanStart, selectPlayerCount } from './selectors';
+import {
+  selectActiveNames,
+  selectActiveSeats,
+  selectCanStart,
+  selectPlayerCount,
+} from './selectors';
 
-function stateWith(playerCount: RootState['setup']['playerCount'], names: string[]): RootState {
-  return { setup: { playerCount, names }, game: null };
+const NO_BOTS = [false, false, false, false, false, false];
+
+function stateWith(
+  playerCount: RootState['setup']['playerCount'],
+  names: string[],
+  bots: boolean[] = NO_BOTS
+): RootState {
+  return { setup: { playerCount, names, bots }, game: null };
 }
 
 describe('setup selectors', () => {
@@ -26,5 +37,30 @@ describe('setup selectors', () => {
 
   it('selectCanStart ignores seats outside the player count', () => {
     expect(selectCanStart(stateWith(2, ['A', 'B', '', '', '', '']))).toBe(true);
+  });
+
+  it('names blank bot seats and keeps a bot’s own name', () => {
+    const bots = [false, true, true, false, false, false];
+    const state = stateWith(3, ['A', ' ', 'Robo', '', '', ''], bots);
+
+    expect(selectActiveSeats(state)).toEqual([
+      { name: 'A', isBot: false },
+      { name: 'Bot 2', isBot: true },
+      { name: 'Robo', isBot: true },
+    ]);
+    expect(selectCanStart(state)).toBe(true);
+  });
+
+  it('gives a blank bot seat another name when its default is already taken', () => {
+    const bots = [false, true, false, false, false, false];
+    const state = stateWith(2, ['Bot 2', '', '', '', '', ''], bots);
+
+    expect(selectActiveSeats(state).map((seat) => seat.name)).toEqual(['Bot 2', 'Computer 2']);
+  });
+
+  it('selectCanStart needs at least one human', () => {
+    const allBots = [true, true, false, false, false, false];
+
+    expect(selectCanStart(stateWith(2, ['', '', '', '', '', ''], allBots))).toBe(false);
   });
 });

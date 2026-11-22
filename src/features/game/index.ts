@@ -1,7 +1,9 @@
 export { GamePage } from './pages/GamePage';
 export { isGameState, upgradeSavedGame } from './isGameState';
 export { selectGame } from './selectors';
+export type { BotDecider } from './botDecider';
 export {
+  botMoved,
   cardDiscarded,
   cardDrawn,
   cardHit,

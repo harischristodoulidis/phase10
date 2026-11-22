@@ -1,4 +1,4 @@
-import type { Card, CardColor, CardValue, GameState, Group, Player, Result } from './types';
+import type { Card, CardColor, CardValue, GameState, Group, Player, Result, Seat } from './types';
 
 let nextId = 0;
 
@@ -25,10 +25,19 @@ export function group(type: Group['type'], cards: Card[], id = 'g'): Group {
   return { id, type, cards };
 }
 
+export function humans(...names: string[]): Seat[] {
+  return names.map((name) => ({ name, isBot: false }));
+}
+
+export function bots(count: number): Seat[] {
+  return Array.from({ length: count }, (_, i) => ({ name: `Bot ${i + 1}`, isBot: true }));
+}
+
 export function makePlayer(name: string, overrides: Partial<Player> = {}): Player {
   return {
     id: name,
     name,
+    isBot: false,
     color: 'red',
     phase: 1,
     score: 0,

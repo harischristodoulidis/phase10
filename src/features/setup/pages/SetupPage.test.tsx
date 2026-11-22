@@ -65,12 +65,12 @@ describe('SetupPage', () => {
 
   it('summarises the count and who starts', async () => {
     renderPage();
-    expect(screen.getByText(SETUP_COPY.summary(4, 'Player 1'))).toBeTruthy();
+    expect(screen.getByText(SETUP_COPY.summary(4, 0, 'Player 1'))).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: '3' }));
     await userEvent.type(screen.getByLabelText(SETUP_COPY.nameLabel(1)), 'Haris');
 
-    expect(screen.getByText(SETUP_COPY.summary(3, 'Haris'))).toBeTruthy();
+    expect(screen.getByText(SETUP_COPY.summary(3, 0, 'Haris'))).toBeTruthy();
   });
 
   it('starts the game once every player has a name', async () => {

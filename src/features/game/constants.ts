@@ -18,6 +18,7 @@ export const TURN_COPY = {
   rules: 'Rules',
   reset: 'Reset game',
   eyebrow: 'Your turn',
+  lastAction: (action: string) => `Last move: ${action}`,
   phase: (phase: number) => `Phase ${phase} · `,
   drawPile: 'Draw pile',
   drawPileAction: 'Draw from the draw pile',
@@ -93,6 +94,22 @@ export const SKIP_COPY = {
   available: 'Not skipped yet',
   used: 'Already skipped',
   cancel: 'Cancel',
+} as const;
+
+export const BOT_COPY = {
+  pageTitle: (name: string) => `${name}’s turn · Phase 10`,
+  eyebrow: 'Computer’s turn',
+  hand: (name: string, cardCount: number) => `${name}’s hand · ${cards(cardCount)}`,
+  hiddenHand: (name: string, cardCount: number) => `${name} holds ${cards(cardCount)}, face down`,
+  table: 'Phases on the table',
+  thinking: (name: string) => `${name} is thinking…`,
+  drewDeck: (name: string) => `${name} drew from the draw pile`,
+  tookDiscard: (name: string, card: string) => `${name} took ${card} from the discard pile`,
+  laidDown: (name: string, phase: number) => `${name} laid down Phase ${phase}`,
+  hit: (name: string, card: string, group: string, owner: string | null) =>
+    `${name} added ${card} to ${owner === null ? 'their own' : `${owner}’s`} ${group}`,
+  discarded: (name: string, card: string) => `${name} discarded ${card}`,
+  skipped: (name: string, target: string) => `${name} played a Skip on ${target}`,
 } as const;
 
 export const HANDOFF_COPY = {

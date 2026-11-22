@@ -1,7 +1,7 @@
 import { combineReducers, configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import { gameReducer, isGameState, upgradeSavedGame } from '@features/game';
-import { isSetupState, setupReducer } from '@features/setup';
+import { isSetupState, setupReducer, upgradeSavedSetup } from '@features/setup';
 
 import { loadJson, saveJson } from '@lib/storage';
 
@@ -16,7 +16,8 @@ export function loadPersistedState(): Partial<RootState> {
   if (typeof saved !== 'object' || saved === null) {
     return {};
   }
-  const setup = 'setup' in saved && isSetupState(saved.setup) ? { setup: saved.setup } : {};
+  const savedSetup = 'setup' in saved ? upgradeSavedSetup(saved.setup) : null;
+  const setup = isSetupState(savedSetup) ? { setup: savedSetup } : {};
   const savedGame = 'game' in saved ? upgradeSavedGame(saved.game) : null;
   const game = isGameState(savedGame) ? { game: savedGame } : {};
   return { ...setup, ...game };
