@@ -1,6 +1,14 @@
 import { assertNever } from '@lib/assertNever';
 
-import { botView, type BotOpponent, type BotView } from './botView';
+import {
+  discardOptions,
+  drawOptions,
+  missingAfterTaking,
+  missingNow,
+  skipOptions,
+  type DiscardOption,
+} from './botOptions';
+import { botView, type BotView } from './botView';
 import { draw, type DrawSource } from './draw';
 import { canHit } from './hit';
 import { planPhase } from './phasePlan';
@@ -15,27 +23,18 @@ export type BotMove =
   | { kind: 'hit'; cardIds: string[]; groupId: string }
   | { kind: 'discard'; cardId: string; skipTargetId?: string };
 
-const without = (cards: readonly Card[], card: Card) => cards.filter((c) => c.id !== card.id);
-
-// Fewest cards still needed after throwing away the least useful one.
-function missingAfterDiscard(hand: readonly Card[], requirement: PhaseRequirement): number {
-  return Math.min(...hand.map((card) => planPhase(without(hand, card), requirement).missing));
-}
-
 function chooseDraw(view: BotView): BotMove {
+  const options = drawOptions(view);
   const top = view.topDiscard;
-  if (top === null || top.kind === 'skip') {
+  if (top === null || !options.includes('discard')) {
     return { kind: 'draw', source: 'deck' };
   }
-  if (!view.canDrawDeck) {
+  if (!options.includes('deck')) {
     return { kind: 'draw', source: 'discard' };
   }
-  const requirement = getPhase(view.phase);
   const isUseful = view.hasLaidDown
     ? view.table.some((group) => canHit(group, top))
-    : top.kind === 'wild' ||
-      missingAfterDiscard([...view.hand, top], requirement) <
-        planPhase(view.hand, requirement).missing;
+    : top.kind === 'wild' || missingAfterTaking(view, top) < missingNow(view);
   return { kind: 'draw', source: isUseful ? 'discard' : 'deck' };
 }
 
@@ -51,16 +50,6 @@ function findHit(view: BotView): BotMove | null {
     }
   }
   return null;
-}
-
-// Closest to going out first: laid down, then fewest cards, then highest phase.
-function skipTarget(opponents: readonly BotOpponent[]): string | undefined {
-  const targets = opponents.filter((o) => o.canBeSkipped);
-  const sorted = [...targets].sort(
-    (a, b) =>
-      Number(b.hasLaidDown) - Number(a.hasLaidDown) || a.handSize - b.handSize || b.phase - a.phase
-  );
-  return sorted[0]?.id;
 }
 
 // How many other cards in hand could share a group with this one in the current phase.
@@ -92,18 +81,19 @@ function connections(card: Card, hand: readonly Card[], requirement: PhaseRequir
 function chooseDiscard(view: BotView): BotMove {
   const skip = view.hand.find((card) => card.kind === 'skip');
   if (skip !== undefined) {
-    return { kind: 'discard', cardId: skip.id, skipTargetId: skipTarget(view.opponents) };
+    return { kind: 'discard', cardId: skip.id, skipTargetId: skipOptions(view)[0]?.id };
   }
-  const nonWild = view.hand.filter((card) => card.kind !== 'wild');
-  const pool = nonWild.length > 0 ? nonWild : view.hand;
+  const options = discardOptions(view);
+  const nonWild = options.filter((option) => option.card.kind !== 'wild');
+  const pool = nonWild.length > 0 ? nonWild : options;
   const requirement = getPhase(view.phase);
-  const rank = (card: Card): [number, number, number] => [
-    view.hasLaidDown ? 0 : planPhase(without(view.hand, card), requirement).missing,
+  const rank = ({ card, missingAfter }: DiscardOption): [number, number, number] => [
+    missingAfter,
     view.hasLaidDown ? 0 : connections(card, view.hand, requirement),
     -cardPoints(card),
   ];
   const ranked = pool
-    .map((card) => ({ card, rank: rank(card) }))
+    .map((option) => ({ card: option.card, rank: rank(option) }))
     .sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]);
   // An empty hand only happens once the round is over, where the engine refuses any move.
   return { kind: 'discard', cardId: ranked[0]?.card.id ?? '' };

@@ -103,6 +103,8 @@ export const BOT_COPY = {
   hiddenHand: (name: string, cardCount: number) => `${name} holds ${cards(cardCount)}, face down`,
   table: 'Phases on the table',
   thinking: (name: string) => `${name} is thinking…`,
+  askingJev: (name: string) => `${name} is asking Jev…`,
+  localFallback: (move: string) => `${move} · local fallback`,
   drewDeck: (name: string) => `${name} drew from the draw pile`,
   tookDiscard: (name: string, card: string) => `${name} took ${card} from the discard pile`,
   laidDown: (name: string, phase: number) => `${name} laid down Phase ${phase}`,

@@ -94,12 +94,33 @@ describe('upgradeSavedGame', () => {
   it('marks every player in a save from before computer players as human', () => {
     const game = makeGame([]);
     const players = game.players.map((player) =>
-      Object.fromEntries(Object.entries(player).filter(([key]) => key !== 'isBot'))
+      Object.fromEntries(
+        Object.entries(player).filter(([key]) => key !== 'isBot' && key !== 'brain')
+      )
     );
     const upgraded = upgradeSavedGame({ ...game, players });
 
     expect(isGameState(upgraded)).toBe(true);
-    expect(upgraded).toMatchObject({ players: players.map(() => ({ isBot: false })) });
+    expect(upgraded).toMatchObject({
+      players: players.map(() => ({ isBot: false, brain: 'local' })),
+    });
+  });
+
+  it('gives bots saved before Jev the local strategy', () => {
+    const game = makeGame([]);
+    const players = game.players.map((player, i) =>
+      Object.fromEntries(
+        Object.entries({ ...player, isBot: i > 0 }).filter(([key]) => key !== 'brain')
+      )
+    );
+    const upgraded = upgradeSavedGame({ ...game, players });
+
+    expect(isGameState(upgraded)).toBe(true);
+    expect(upgraded).toMatchObject({
+      players: [{ isBot: false, brain: 'local' }, { isBot: true, brain: 'local' }, { isBot: true }],
+    });
+    const [first, ...rest] = game.players;
+    expect(isGameState({ ...game, players: [{ ...first, brain: 'smart' }, ...rest] })).toBe(false);
   });
 
   it('leaves current saves and junk alone', () => {

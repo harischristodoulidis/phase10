@@ -1,7 +1,8 @@
 import { createSelector } from '@reduxjs/toolkit';
 
 import type { RootState } from '@app/store';
-import type { PlayerCount, Seat } from '@features/game-engine';
+import { isJevAvailable } from '@features/game';
+import type { BotBrain, PlayerCount, Seat } from '@features/game-engine';
 
 import { SETUP_COPY } from './constants';
 
@@ -25,13 +26,20 @@ function defaultBotName(seat: number, taken: readonly string[]): string {
   return taken.includes(name) ? SETUP_COPY.botNameTaken(seat + 1) : name;
 }
 
+// Every bot asks Jev when this build can reach it, and plays locally otherwise.
+const BOT_BRAIN: BotBrain = isJevAvailable ? 'jev' : 'local';
+
 export const selectActiveSeats = createSelector(
   [selectActiveNames, selectActiveBots],
   (names, bots): Seat[] => {
     const typed = names.map((name) => name.trim());
     return typed.map((name, seat) => {
       const isBot = bots[seat] ?? false;
-      return { name: name === '' && isBot ? defaultBotName(seat, typed) : name, isBot };
+      return {
+        name: name === '' && isBot ? defaultBotName(seat, typed) : name,
+        isBot,
+        brain: isBot ? BOT_BRAIN : 'local',
+      };
     });
   }
 );

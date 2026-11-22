@@ -3,6 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+import { jevDevServer } from './server/jevDevServer.ts';
+
 // https://vite.dev/config/
 export default defineConfig({
   staged: {
@@ -98,6 +100,50 @@ export default defineConfig({
         },
       },
       {
+        // The TypeSafe SDK and jevServer hold the API key's calls, so only the dev server may load them.
+        files: ['src/**/*.ts', 'src/**/*.tsx'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              paths: [
+                {
+                  name: '@typesafe-ai/sdk',
+                  message: 'The Jev SDK runs only in the dev server (jev/jevServer.ts).',
+                  allowTypeImports: true,
+                },
+              ],
+              patterns: [
+                {
+                  group: ['@features/*/**'],
+                  message: "Import other features through their barrel: '@features/<name>'.",
+                },
+                {
+                  group: ['**/jevServer', '**/jevServer.ts'],
+                  message: 'jevServer runs only in the dev server; the browser calls /api/jev.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ['src/features/game/jev/jevServer.ts', 'src/features/game/jev/jevServer.test.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['@features/*/**'],
+                  message: "Import other features through their barrel: '@features/<name>'.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: ['src/main.tsx'],
         rules: {
           'typescript/no-non-null-assertion': 'off',
@@ -128,5 +174,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
   },
-  plugins: lazyPlugins(() => [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()]),
+  plugins: lazyPlugins(() => [
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+    jevDevServer(),
+  ]),
 });

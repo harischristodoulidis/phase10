@@ -1,6 +1,7 @@
 import {
   PHASES,
   SEAT_COLORS,
+  type BotBrain,
   type GameState,
   type GameView,
   type TurnStep,
@@ -14,6 +15,7 @@ const VIEWS = [
 ] as const satisfies readonly GameView[];
 const STEPS = ['draw', 'play', 'done'] as const satisfies readonly TurnStep[];
 const CARD_KINDS = ['number', 'wild', 'skip'] as const;
+const BRAINS = ['local', 'jev'] as const satisfies readonly BotBrain[];
 const PLAYER_FLAGS = [
   'isBot',
   'hasLaidDown',
@@ -58,6 +60,7 @@ function isPlayer(value: unknown): boolean {
       value.phase
     ) &&
     typeof value.score === 'number' &&
+    isOneOf(BRAINS, value.brain) &&
     PLAYER_FLAGS.every((flag) => typeof value[flag] === 'boolean') &&
     isCardList(value.hand) &&
     Array.isArray(value.laidGroups) &&
@@ -91,10 +94,14 @@ function guessFinisherIds(players: Record<string, unknown>[], isTiebreak: unknow
     .map((player) => player.id);
 }
 
-// Games saved before computer players existed have only human players.
+const hasBotFields = (player: unknown) =>
+  !isRecord(player) || ('isBot' in player && 'brain' in player);
+
+// Games saved before computer players existed have only human players; bots saved before
+// Jev use the local strategy.
 function withBotFlags(players: unknown[]): unknown[] {
   return players.map((player) =>
-    isRecord(player) && !('isBot' in player) ? { ...player, isBot: false } : player
+    isRecord(player) && !hasBotFields(player) ? { isBot: false, brain: 'local', ...player } : player
   );
 }
 
@@ -102,7 +109,7 @@ export function upgradeSavedGame(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.players)) {
     return value;
   }
-  const hasBotFlags = value.players.every((player) => !isRecord(player) || 'isBot' in player);
+  const hasBotFlags = value.players.every(hasBotFields);
   if (hasBotFlags && 'isTiebreak' in value && 'finisherIds' in value) {
     return value;
   }

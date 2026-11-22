@@ -1,4 +1,5 @@
 export type {
+  BotBrain,
   Card,
   CardColor,
   CardValue,
@@ -32,6 +33,14 @@ export { describeCard, discard, hit, layDown, revealHand } from './turn';
 export { currentPlayer, nextActive } from './turnState';
 export type { BotOpponent, BotView, TableGroup } from './botView';
 export { botView } from './botView';
+export type { DiscardOption } from './botOptions';
+export {
+  discardOptions,
+  drawOptions,
+  missingAfterTaking,
+  missingNow,
+  skipOptions,
+} from './botOptions';
 export type { BotMove } from './botMove';
 export { applyBotMove, chooseBotMove, resolveBotMove } from './botMove';
 export type { PhasePlan } from './phasePlan';

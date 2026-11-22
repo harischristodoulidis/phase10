@@ -34,12 +34,16 @@ export type Group = { id: string; type: GroupType; cards: Card[] };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: string };
 
-export type Seat = { name: string; isBot: boolean };
+/** Who makes a bot's strategic choices: the local strategy, or Jev with the local one as fallback. */
+export type BotBrain = 'local' | 'jev';
+
+export type Seat = { name: string; isBot: boolean; brain?: BotBrain };
 
 export type Player = {
   id: string;
   name: string;
   isBot: boolean;
+  brain: BotBrain;
   color: SeatColor;
   phase: PhaseNumber;
   score: number;

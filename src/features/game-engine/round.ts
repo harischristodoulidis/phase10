@@ -27,10 +27,11 @@ export function startGame(seats: readonly Seat[], seed: number): Result<GameStat
   if (trimmed.every((seat) => seat.isBot)) {
     return fail('At least one player must be human.');
   }
-  const players = trimmed.map(({ name, isBot }, i): Player => ({
+  const players = trimmed.map(({ name, isBot, brain }, i): Player => ({
     id: `p${i + 1}`,
     name,
     isBot,
+    brain: isBot ? (brain ?? 'local') : 'local',
     color: SEAT_COLORS[i],
     phase: 1,
     score: 0,

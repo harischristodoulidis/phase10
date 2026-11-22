@@ -16,7 +16,7 @@ type TurnTableProps = {
 
 export function TurnTable({ game, turn }: TurnTableProps) {
   return (
-    <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-[22px] rounded-3xl bg-table p-4 text-white focus-ring-dark sm:p-6">
+    <main className="flex min-w-0 flex-[999_1_640px] flex-col gap-5.5 rounded-3xl bg-table p-4 text-white focus-ring-dark sm:p-6">
       <TurnHeading player={turn.player} lastAction={game.lastAction} />
       <TurnDragDrop turn={turn}>
         <div className="flex flex-wrap items-start gap-6">

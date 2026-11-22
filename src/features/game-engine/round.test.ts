@@ -16,7 +16,7 @@ import {
   wild,
 } from './testUtils';
 import { discard } from './turn';
-import type { Card, GameState } from './types';
+import type { Card, GameState, Seat } from './types';
 
 const NAMES = ['Haris', 'Maria', 'Sam', 'Ana', 'Leo', 'Kim'];
 
@@ -104,6 +104,20 @@ describe('startGame', () => {
       ok: false,
       reason: 'At least one player must be human.',
     });
+  });
+
+  it('keeps a bot’s brain and gives humans the local one', () => {
+    const seats: Seat[] = [
+      { name: 'Haris', isBot: false, brain: 'jev' },
+      { name: 'Bot 2', isBot: true, brain: 'jev' },
+      { name: 'Bot 3', isBot: true },
+    ];
+
+    expect(unwrap(startGame(seats, 1)).players.map((p) => p.brain)).toEqual([
+      'local',
+      'jev',
+      'local',
+    ]);
   });
 
   it('skips the handoff for a bot and for the only human at the table', () => {

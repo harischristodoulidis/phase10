@@ -38,6 +38,7 @@ export function makePlayer(name: string, overrides: Partial<Player> = {}): Playe
     id: name,
     name,
     isBot: false,
+    brain: 'local',
     color: 'red',
     phase: 1,
     score: 0,

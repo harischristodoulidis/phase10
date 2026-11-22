@@ -39,14 +39,15 @@ describe('setup selectors', () => {
     expect(selectCanStart(stateWith(2, ['A', 'B', '', '', '', '']))).toBe(true);
   });
 
+  // Tests run without the dev server's key, so bots play locally here.
   it('names blank bot seats and keeps a bot’s own name', () => {
     const bots = [false, true, true, false, false, false];
     const state = stateWith(3, ['A', ' ', 'Robo', '', '', ''], bots);
 
     expect(selectActiveSeats(state)).toEqual([
-      { name: 'A', isBot: false },
-      { name: 'Bot 2', isBot: true },
-      { name: 'Robo', isBot: true },
+      { name: 'A', isBot: false, brain: 'local' },
+      { name: 'Bot 2', isBot: true, brain: 'local' },
+      { name: 'Robo', isBot: true, brain: 'local' },
     ]);
     expect(selectCanStart(state)).toBe(true);
   });
