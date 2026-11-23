@@ -1,5 +1,6 @@
+import { appendFile, mkdir } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { loadEnv, type Plugin, type ViteDevServer } from 'vite-plus';
 
 // Lets bots ask Jev during `vp dev`. The API key is read from .env.local on the server and
@@ -9,12 +10,30 @@ const ROUTE = '/api/jev';
 const SERVER_MODULE = '/src/features/game/jev/jevServer.ts';
 const MAX_BODY_BYTES = 64 * 1024;
 
+const LOG_FILE = 'logs/jev-decisions.jsonl';
+
 type HandleJev = (apiKey: string, body: unknown, signal: AbortSignal) => Promise<unknown>;
+type UntypedJevResponse = { status: number; reply: unknown; log: unknown };
 type Body = { ok: true; value: unknown } | { ok: false; status: 400 | 413 };
 
 // ssrLoadModule returns untyped exports; handleJevRequest is exported with this signature.
 function isHandleJev(value: unknown): value is HandleJev {
   return typeof value === 'function';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isJevResponse(value: unknown): value is UntypedJevResponse {
+  return isRecord(value) && typeof value.status === 'number' && 'reply' in value && 'log' in value;
+}
+
+// One JSON line per request that reached Jev; read later to update the Jev stats artifact.
+async function appendLog(root: string, entry: Record<string, unknown>): Promise<void> {
+  const file = resolve(root, LOG_FILE);
+  await mkdir(dirname(file), { recursive: true });
+  await appendFile(file, `${JSON.stringify(entry)}\n`, 'utf8');
 }
 
 function readJson(req: IncomingMessage): Promise<Body> {
@@ -84,7 +103,19 @@ function handler(server: ViteDevServer, apiKey: string) {
       if (!isHandleJev(handleJevRequest)) {
         throw new Error(`${SERVER_MODULE} doesn't export handleJevRequest`);
       }
-      send(res, 200, await handleJevRequest(apiKey, body.value, abort.signal));
+      const response = await handleJevRequest(apiKey, body.value, abort.signal);
+      if (!isJevResponse(response)) {
+        throw new Error(`${SERVER_MODULE} answered in an unexpected shape`);
+      }
+      send(res, response.status, response.reply);
+      if (isRecord(response.log)) {
+        if (typeof response.log.error === 'string') {
+          server.config.logger.warn(`[jev] ${response.log.error}`);
+        }
+        await appendLog(server.config.root, response.log).catch((error: unknown) => {
+          server.config.logger.warn(`[jev] couldn't write ${LOG_FILE}: ${String(error)}`);
+        });
+      }
     } catch (error) {
       server.config.logger.warn(`[jev] ${error instanceof Error ? error.message : String(error)}`);
       send(res, 502, { move: null });
@@ -101,7 +132,12 @@ export function jevDevServer(): Plugin {
       const root = resolve(config.root ?? process.cwd());
       const envDir = typeof config.envDir === 'string' ? resolve(root, config.envDir) : root;
       apiKey = loadEnv(mode, envDir, 'TYPESAFE_').TYPESAFE_API_KEY ?? '';
-      return apiKey === '' ? {} : { define: { 'import.meta.env.VITE_JEV_ENABLED': '"true"' } };
+      return apiKey === ''
+        ? {}
+        : {
+            define: { 'import.meta.env.VITE_JEV_ENABLED': '"true"' },
+            server: { watch: { ignored: ['**/logs/**'] } },
+          };
     },
     configureServer(server) {
       if (apiKey !== '') {

@@ -93,7 +93,10 @@ export function jevRequest(view: BotView): JevRequest | null {
 }
 
 // The chosen label, if it's one of the options and Jev is confident enough in it.
-function confident(answer: ChoiceResponse | undefined, labels: readonly string[]): string | null {
+export function confident(
+  answer: ChoiceResponse | undefined,
+  labels: readonly string[]
+): string | null {
   if (answer === undefined || !labels.includes(answer.choice)) {
     return null;
   }

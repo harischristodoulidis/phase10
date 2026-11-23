@@ -31,7 +31,7 @@ export function SetupPage() {
     <>
       <title>{SETUP_COPY.pageTitle}</title>
       <SetupHeader />
-      <main className="mx-auto flex max-w-[720px] flex-col gap-7 px-6 pt-6 pb-16">
+      <main className="mx-auto flex max-w-180 flex-col gap-7 px-6 pt-6 pb-16">
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[40px] leading-tight font-bold tracking-[-0.01em] text-ink sm:text-5xl">
             {SETUP_COPY.title}
