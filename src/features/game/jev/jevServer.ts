@@ -5,6 +5,7 @@ import type { BotMove, BotView } from '@features/game-engine';
 import { JEV_TIMEOUT_MS } from './constants';
 import { decisionsOf, toLogEntry, type JevLogEntry, type JevLogMeta } from './jevLog';
 import { jevMove, jevRequest } from './jevQuestions';
+import { parseRoundReport, type RoundLogEntry } from './roundLog';
 
 // Runs only in the vp dev server (Node), never in the browser: it holds the real API key.
 
@@ -88,6 +89,18 @@ function defaultMeta(): () => JevLogMeta {
     at: new Date(started).toISOString(),
     durationMs: Date.now() - started,
   });
+}
+
+/** The log line for a round report the browser posted, or null when it isn't one. */
+export function handleRoundReport(
+  body: unknown,
+  meta: () => Omit<JevLogMeta, 'durationMs'> = () => ({
+    id: crypto.randomUUID(),
+    at: new Date().toISOString(),
+  })
+): RoundLogEntry | null {
+  const report = parseRoundReport(body);
+  return report === null ? null : { ...meta(), ...report };
 }
 
 let cached: { apiKey: string; client: TypeSafeClient } | null = null;

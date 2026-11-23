@@ -7,12 +7,15 @@ import { loadEnv, type Plugin, type ViteDevServer } from 'vite-plus';
 // never sent to the browser; the browser posts a bot's view to /api/jev and gets a move back.
 
 const ROUTE = '/api/jev';
+const ROUNDS_ROUTE = '/api/jev-rounds';
 const SERVER_MODULE = '/src/features/game/jev/jevServer.ts';
 const MAX_BODY_BYTES = 64 * 1024;
 
 const LOG_FILE = 'logs/jev-decisions.jsonl';
+const ROUNDS_LOG_FILE = 'logs/jev-rounds.jsonl';
 
 type HandleJev = (apiKey: string, body: unknown, signal: AbortSignal) => Promise<unknown>;
+type HandleRound = (body: unknown) => unknown;
 type UntypedJevResponse = { status: number; reply: unknown; log: unknown };
 type Body = { ok: true; value: unknown } | { ok: false; status: 400 | 413 };
 
@@ -25,13 +28,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function isHandleRound(value: unknown): value is HandleRound {
+  return typeof value === 'function';
+}
+
 function isJevResponse(value: unknown): value is UntypedJevResponse {
   return isRecord(value) && typeof value.status === 'number' && 'reply' in value && 'log' in value;
 }
 
-// One JSON line per request that reached Jev; read later to update the Jev stats artifact.
-async function appendLog(root: string, entry: Record<string, unknown>): Promise<void> {
-  const file = resolve(root, LOG_FILE);
+// One JSON line per Jev request or finished round; read later to update the Jev stats artifact.
+async function appendLog(
+  root: string,
+  logFile: string,
+  entry: Record<string, unknown>
+): Promise<void> {
+  const file = resolve(root, logFile);
   await mkdir(dirname(file), { recursive: true });
   await appendFile(file, `${JSON.stringify(entry)}\n`, 'utf8');
 }
@@ -77,18 +88,56 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
+// Refuses anything but a JSON POST from this app's own page; true when the request may go on.
+function isAllowed(req: IncomingMessage, res: ServerResponse): boolean {
+  if (req.method !== 'POST') {
+    send(res, 405, { error: 'Use POST' });
+    return false;
+  }
+  if (!isFromThisApp(req)) {
+    send(res, 403, { error: 'Only the app itself may call this route' });
+    return false;
+  }
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
+    send(res, 415, { error: 'Send JSON' });
+    return false;
+  }
+  return true;
+}
+
+// Logs a finished round the browser reports; nothing is sent to Jev.
+function roundsHandler(server: ViteDevServer) {
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    if (!isAllowed(req, res)) {
+      return;
+    }
+    try {
+      const body = await readJson(req);
+      if (!body.ok) {
+        send(res, body.status, { error: 'Not a round report' });
+        return;
+      }
+      const { handleRoundReport } = await server.ssrLoadModule(SERVER_MODULE);
+      if (!isHandleRound(handleRoundReport)) {
+        throw new Error(`${SERVER_MODULE} doesn't export handleRoundReport`);
+      }
+      const entry: unknown = handleRoundReport(body.value);
+      if (!isRecord(entry)) {
+        send(res, 400, { error: 'Not a round report' });
+        return;
+      }
+      await appendLog(server.config.root, ROUNDS_LOG_FILE, entry);
+      send(res, 200, { ok: true });
+    } catch (error) {
+      server.config.logger.warn(`[jev] ${error instanceof Error ? error.message : String(error)}`);
+      send(res, 500, { ok: false });
+    }
+  };
+}
+
 function handler(server: ViteDevServer, apiKey: string) {
   return async (req: IncomingMessage, res: ServerResponse) => {
-    if (req.method !== 'POST') {
-      send(res, 405, { error: 'Use POST' });
-      return;
-    }
-    if (!isFromThisApp(req)) {
-      send(res, 403, { error: 'Only the app itself may call this route' });
-      return;
-    }
-    if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
-      send(res, 415, { error: 'Send JSON' });
+    if (!isAllowed(req, res)) {
       return;
     }
     const abort = new AbortController();
@@ -112,7 +161,7 @@ function handler(server: ViteDevServer, apiKey: string) {
         if (typeof response.log.error === 'string') {
           server.config.logger.warn(`[jev] ${response.log.error}`);
         }
-        await appendLog(server.config.root, response.log).catch((error: unknown) => {
+        await appendLog(server.config.root, LOG_FILE, response.log).catch((error: unknown) => {
           server.config.logger.warn(`[jev] couldn't write ${LOG_FILE}: ${String(error)}`);
         });
       }
@@ -143,6 +192,8 @@ export function jevDevServer(): Plugin {
       if (apiKey !== '') {
         const handle = handler(server, apiKey);
         server.middlewares.use(ROUTE, (req, res) => void handle(req, res));
+        const handleRound = roundsHandler(server);
+        server.middlewares.use(ROUNDS_ROUTE, (req, res) => void handleRound(req, res));
       }
     },
   };

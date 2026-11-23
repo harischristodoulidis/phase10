@@ -3,7 +3,9 @@ import type { ChoiceResponse } from '@typesafe-ai/sdk';
 import type { BotView } from '@features/game-engine';
 
 import { cardName } from '../cardView';
+import { JEV_MIN_CONFIDENCE } from './constants';
 import { confident, type JevQuestions } from './jevQuestions';
+import { localLabel, mistakeOf } from './jevReview';
 
 // One line of logs/jev-decisions.jsonl: what Jev was asked on one request and what came of it.
 
@@ -16,6 +18,9 @@ export type JevDecisionLog = {
   confidence: number;
   probability: number;
   passed: boolean;
+  localChoice: string | null;
+  matchesLocal: boolean | null;
+  mistake: string | null;
 };
 
 export type JevLogEntry = {
@@ -24,6 +29,7 @@ export type JevLogEntry = {
   durationMs: number;
   playerId: string;
   step: BotView['turnStep'];
+  minConfidence: number;
   outcome: JevOutcome;
   questions: JevDecisionLog[];
   error: string | null;
@@ -49,16 +55,37 @@ function choiceText(view: BotView, key: string, label: string): string {
   return card === undefined ? label : cardName(card);
 }
 
-/** Each question Jev answered, with its choice in words and whether it cleared the bar. */
+// A Skip target counts only when Jev's discard is a Skip, or when a lone Skip needs no discard answer.
+function isSkipUsed(
+  view: BotView,
+  questions: JevQuestions,
+  discardChoice: string | undefined
+): boolean {
+  return (
+    !('discard' in questions) ||
+    view.hand.some((card) => card.kind === 'skip' && card.id === discardChoice)
+  );
+}
+
+/**
+ * Each question Jev answered: its choice in words, whether it cleared the bar, what the local
+ * bot would have picked, and why the choice was a clear mistake, if it was one. A pick that
+ * isn't judged (no valid answer, or a Skip target for a Skip Jev didn't throw) has
+ * `matchesLocal: null`.
+ */
 export function decisionsOf(
   view: BotView,
   questions: JevQuestions,
   answers: Readonly<Record<string, ChoiceResponse | undefined>>
 ): JevDecisionLog[] {
+  const skipUsed = isSkipUsed(view, questions, answers.discard?.choice);
   return Object.entries(questions).map(([key, question]) => {
     const labels = Object.keys(question.criteria);
     const answer = answers[key];
     const choice = answer?.choice ?? '';
+    const isJudged =
+      answer !== undefined && labels.includes(choice) && (key !== 'skipTarget' || skipUsed);
+    const local = localLabel(view, key);
     return {
       key,
       options: labels.length,
@@ -66,6 +93,9 @@ export function decisionsOf(
       confidence: answer?.confidence ?? 0,
       probability: answer?.probabilities[choice] ?? 0,
       passed: confident(answer, labels) !== null,
+      localChoice: local === null ? null : choiceText(view, key, local),
+      matchesLocal: isJudged ? choice === local : null,
+      mistake: isJudged ? mistakeOf(view, key, choice) : null,
     };
   });
 }
@@ -83,7 +113,12 @@ export function toLogEntry(
   view: BotView,
   result: { answered: Answered } | { error: unknown; isAborted: boolean }
 ): JevLogEntry {
-  const base = { ...meta, playerId: view.playerId, step: view.turnStep };
+  const base = {
+    ...meta,
+    playerId: view.playerId,
+    step: view.turnStep,
+    minConfidence: JEV_MIN_CONFIDENCE,
+  };
   if ('answered' in result) {
     const { questions, isPlayed, model, inputTokens } = result.answered;
     return {

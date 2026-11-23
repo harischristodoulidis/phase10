@@ -3,6 +3,7 @@ export { isGameState, upgradeSavedGame } from './isGameState';
 export { selectGame } from './selectors';
 export type { BotDecider } from './botDecider';
 export { isJevAvailable } from './jev/constants';
+export { logRoundEnd } from './jev/roundLogger';
 export {
   botMoved,
   cardDiscarded,

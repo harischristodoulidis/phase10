@@ -1,6 +1,6 @@
 import { combineReducers, configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
-import { gameReducer, isGameState, upgradeSavedGame } from '@features/game';
+import { gameReducer, isGameState, logRoundEnd, upgradeSavedGame } from '@features/game';
 import { isSetupState, setupReducer, upgradeSavedSetup } from '@features/setup';
 
 import { loadJson, saveJson } from '@lib/storage';
@@ -24,19 +24,24 @@ export function loadPersistedState(): Partial<RootState> {
 }
 
 export function makeStore(preloadedState?: Partial<RootState>) {
-  const persistence = createListenerMiddleware<RootState>();
-  persistence.startListening({
+  const listener = createListenerMiddleware<RootState>();
+  listener.startListening({
     predicate: () => true,
     effect: (_action, api) => {
       const { setup, game } = api.getState();
       saveJson(STORAGE_KEY, { setup, game });
     },
   });
+  // Under `vp dev` with a Jev key, each finished round is logged for the Jev stats.
+  listener.startListening({
+    predicate: () => true,
+    effect: (_action, api) => logRoundEnd(api.getState().game, api.getOriginalState().game),
+  });
 
   return configureStore({
     reducer: rootReducer,
     preloadedState,
-    middleware: (getDefault) => getDefault().prepend(persistence.middleware),
+    middleware: (getDefault) => getDefault().prepend(listener.middleware),
   });
 }
 

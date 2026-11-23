@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { botView, type GameState } from '@features/game-engine';
 
 import { makeGame, num, skip, wild } from '../test/makeGame';
+import { JEV_MIN_CONFIDENCE } from './constants';
 import { jevMove, jevRequest } from './jevQuestions';
 
 function answer(choice: string, confidence: number, probability = 0.5): ChoiceResponse {
@@ -69,12 +70,12 @@ describe('jevMove', () => {
     expect(jevMove(view, {})).toBeNull();
   });
 
-  it('needs a confidence of 0.5, however many votes the pick got', () => {
-    expect(jevMove(botView(game), { draw: answer('deck', 0.5) })).toEqual({
+  it('needs the minimum confidence, however many votes the pick got', () => {
+    expect(jevMove(botView(game), { draw: answer('deck', JEV_MIN_CONFIDENCE) })).toEqual({
       kind: 'draw',
       source: 'deck',
     });
-    expect(jevMove(botView(game), { draw: answer('deck', 0.49) })).toBeNull();
+    expect(jevMove(botView(game), { draw: answer('deck', JEV_MIN_CONFIDENCE - 0.01) })).toBeNull();
     // A near coin flip between two piles: most of the votes, but almost no confidence.
     expect(jevMove(botView(game), { draw: answer('deck', 0.02, 0.51) })).toBeNull();
   });
