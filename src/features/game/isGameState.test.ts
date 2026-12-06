@@ -39,6 +39,9 @@ describe('isGameState', () => {
     ['a missing tiebreak flag', { ...makeGame([]), isTiebreak: undefined }],
     ['malformed finisher ids', { ...makeGame([]), finisherIds: [7] }],
     ['a finished game without a winner', { ...makeGame([]), view: 'gameOver', winnerId: null }],
+    ['a missing final phase', { ...makeGame([]), finalPhase: undefined }],
+    ['a final phase out of range', { ...makeGame([]), finalPhase: 2 }],
+    ['a player past the final phase', { ...withBadPlayer({ phase: 6 }), finalPhase: 5 }],
   ])('rejects %s', (_, value) => {
     expect(isGameState(value)).toBe(false);
   });
@@ -121,6 +124,14 @@ describe('upgradeSavedGame', () => {
     });
     const [first, ...rest] = game.players;
     expect(isGameState({ ...game, players: [{ ...first, brain: 'smart' }, ...rest] })).toBe(false);
+  });
+
+  it('plays a save from before the final phase could be chosen to Phase 10', () => {
+    const { finalPhase: _, ...game } = makeGame([]);
+    const upgraded = upgradeSavedGame(game);
+
+    expect(upgraded).toMatchObject({ finalPhase: 10 });
+    expect(isGameState(upgraded)).toBe(true);
   });
 
   it('leaves current saves and junk alone', () => {

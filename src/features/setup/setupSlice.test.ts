@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
+  finalPhaseChanged,
   playerBotToggled,
   playerCountChanged,
   playerNameChanged,
@@ -11,12 +12,21 @@ import {
 const initial = setupReducer(undefined, { type: '@@init' });
 
 describe('setupSlice', () => {
-  it('starts with 4 players, 6 empty names and no bots', () => {
+  it('starts with 4 players, 6 empty names, no bots and Phase 10 as the final phase', () => {
     expect(initial).toEqual({
       playerCount: 4,
       names: ['', '', '', '', '', ''],
       bots: [false, false, false, false, false, false],
+      finalPhase: 10,
     });
+  });
+
+  it('finalPhaseChanged sets the final phase and ignores phases outside 3–10', () => {
+    const shorter = setupReducer(initial, finalPhaseChanged(5));
+
+    expect(shorter.finalPhase).toBe(5);
+    expect(setupReducer(shorter, finalPhaseChanged(2)).finalPhase).toBe(5);
+    expect(setupReducer(shorter, setupReset()).finalPhase).toBe(10);
   });
 
   it('playerBotToggled switches one seat between human and bot', () => {

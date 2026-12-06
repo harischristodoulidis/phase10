@@ -21,7 +21,7 @@ export type {
 } from './types';
 export { CARD_COLORS, CARD_VALUES, HAND_SIZE, SEAT_COLORS } from './constants';
 export { leftOf } from './deck';
-export { getPhase, PHASES, phaseCardCount } from './phases';
+export { FINAL_PHASES, getPhase, isFinalPhase, LAST_PHASE, PHASES, phaseCardCount } from './phases';
 export { arrangeHand } from './hand';
 export { canHit, orderHits, runRange } from './hit';
 export type { DrawSource } from './draw';

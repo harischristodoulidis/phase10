@@ -16,7 +16,7 @@ function stateWith(
   names: string[],
   bots: boolean[] = NO_BOTS
 ): RootState {
-  return { setup: { playerCount, names, bots }, game: null };
+  return { setup: { playerCount, names, bots, finalPhase: 10 }, game: null };
 }
 
 describe('setup selectors', () => {

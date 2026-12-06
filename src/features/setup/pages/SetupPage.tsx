@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from '@app/hooks';
 import { Card } from '@ui/Card';
 import { SegmentedControl } from '@ui/SegmentedControl';
 
+import { FinalPhasePicker } from '../components/FinalPhasePicker';
 import { PlayerNameList } from '../components/PlayerNameList';
 import { SetupHeader } from '../components/SetupHeader';
 import { StartGameButton } from '../components/StartGameButton';
@@ -49,6 +50,7 @@ export function SetupPage() {
             onChange={(count) => dispatch(playerCountChanged(count))}
           />
         </Card>
+        <FinalPhasePicker />
         <Card as="section" padding="lg" className="gap-4">
           <h2 id={NAMES_HEADING_ID} className="text-lg font-bold text-ink">
             {SETUP_COPY.namesHeading}

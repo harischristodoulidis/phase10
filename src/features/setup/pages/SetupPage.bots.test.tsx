@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -46,7 +46,11 @@ describe('SetupPage with bots', () => {
 
   it('starts against bots with their default names', async () => {
     const store = renderPage();
-    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await userEvent.click(
+      within(screen.getByRole('group', { name: SETUP_COPY.countHeading })).getByRole('button', {
+        name: '3',
+      })
+    );
     await userEvent.type(screen.getByLabelText(SETUP_COPY.nameLabel(1)), 'Haris');
     await userEvent.click(botToggle(2));
     await userEvent.click(botToggle(3));

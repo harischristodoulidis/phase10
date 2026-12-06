@@ -1,8 +1,8 @@
 import { createRng, nextSeed } from '@lib/rng';
 
-import { SEAT_COLORS } from './constants';
+import { MIN_FINAL_PHASE, SEAT_COLORS } from './constants';
 import { createDeck, deal, dealerForFirstRound, leftOf, shuffle } from './deck';
-import { PHASES } from './phases';
+import { isFinalPhase, LAST_PHASE, PHASES } from './phases';
 import { handPoints } from './scoring';
 import { currentPlayer, fail, nextActive, turnView } from './turnState';
 import type { GameState, PhaseNumber, Player, PlayerCount, Result, Seat } from './types';
@@ -11,14 +11,24 @@ function isPlayerCount(count: number): count is PlayerCount {
   return Number.isInteger(count) && count >= 2 && count <= 6;
 }
 
-function nextPhase(phase: PhaseNumber): PhaseNumber {
+function nextPhase(phase: PhaseNumber, finalPhase: PhaseNumber): PhaseNumber {
+  if (phase >= finalPhase) {
+    return phase;
+  }
   return PHASES.find((requirement) => requirement.phase === phase + 1)?.phase ?? phase;
 }
 
-export function startGame(seats: readonly Seat[], seed: number): Result<GameState> {
+export function startGame(
+  seats: readonly Seat[],
+  seed: number,
+  finalPhase: PhaseNumber = LAST_PHASE
+): Result<GameState> {
   const count = seats.length;
   if (!isPlayerCount(count)) {
     return fail('Choose 2 to 6 players.');
+  }
+  if (!isFinalPhase(finalPhase)) {
+    return fail(`Choose a final phase from ${MIN_FINAL_PHASE} to ${LAST_PHASE}.`);
   }
   const trimmed = seats.map((seat) => ({ ...seat, name: seat.name.trim() }));
   if (trimmed.some((seat) => seat.name === '')) {
@@ -58,6 +68,7 @@ export function startGame(seats: readonly Seat[], seed: number): Result<GameStat
       winnerId: null,
       isTiebreak: false,
       finisherIds: [],
+      finalPhase,
     }),
   };
 }
@@ -113,12 +124,12 @@ function startRound(state: GameState): GameState {
 export function endRound(state: GameState): GameState {
   const wentOut = currentPlayer(state);
   const finisherIds = state.players
-    .filter((player) => player.phase === 10 && player.hasLaidDown)
+    .filter((player) => player.phase === state.finalPhase && player.hasLaidDown)
     .map((player) => player.id);
   const players = state.players.map((player) => ({
     ...player,
     score: player.score + handPoints(player.hand),
-    phase: player.hasLaidDown ? nextPhase(player.phase) : player.phase,
+    phase: player.hasLaidDown ? nextPhase(player.phase, state.finalPhase) : player.phase,
   }));
   const ended = {
     ...state,

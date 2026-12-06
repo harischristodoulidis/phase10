@@ -41,14 +41,14 @@ describe('GameOverPage', () => {
     ).toBeTruthy();
     expect(focusedHeading()).toBe(true);
     expect(screen.getByText(GAME_OVER_COPY.status(9))).toBeTruthy();
-    expect(screen.getByText(GAME_OVER_COPY.reasons.lowestTotal)).toBeTruthy();
+    expect(screen.getByText(GAME_OVER_COPY.reasons.lowestTotal(10))).toBeTruthy();
     expect(screen.queryByText(/cards in draw pile/)).toBeNull();
     const rows = within(screen.getByRole('region', { name: GAME_OVER_COPY.standingsTitle }))
       .getAllByRole('listitem')
       .map((row) => row.textContent);
     expect(rows).toEqual([
-      `Ben${GAME_OVER_COPY.winner}${GAME_OVER_COPY.finished}45${GAME_OVER_COPY.points}`,
-      `Ana${GAME_OVER_COPY.finished}90${GAME_OVER_COPY.points}`,
+      `Ben${GAME_OVER_COPY.winner}${GAME_OVER_COPY.finished(10)}45${GAME_OVER_COPY.points}`,
+      `Ana${GAME_OVER_COPY.finished(10)}90${GAME_OVER_COPY.points}`,
       `Cy${GAME_OVER_COPY.reached(7)}30${GAME_OVER_COPY.points}`,
     ]);
   });
@@ -74,7 +74,7 @@ describe('GameOverPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: GAME_OVER_COPY.title('Ana') })
     ).toBeTruthy();
-    expect(screen.getByText(GAME_OVER_COPY.reasons.tiebreak)).toBeTruthy();
+    expect(screen.getByText(GAME_OVER_COPY.reasons.tiebreak())).toBeTruthy();
   });
 
   it('starts a new game from setup', async () => {

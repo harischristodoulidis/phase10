@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -29,12 +29,17 @@ function renderPage() {
   return store;
 }
 
+function countButton(name: string) {
+  const group = screen.getByRole('group', { name: SETUP_COPY.countHeading });
+  return within(group).getByRole('button', { name });
+}
+
 describe('SetupPage', () => {
   it('shows one name input per player', async () => {
     renderPage();
     expect(screen.getAllByRole('textbox')).toHaveLength(4);
 
-    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await userEvent.click(countButton('3'));
 
     expect(screen.getAllByRole('textbox')).toHaveLength(3);
   });
@@ -56,7 +61,7 @@ describe('SetupPage', () => {
 
   it('marks the last player as dealing first', async () => {
     renderPage();
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await userEvent.click(countButton('2'));
 
     const dealerRow = screen.getByText(SETUP_COPY.dealsFirst).closest('li');
 
@@ -67,7 +72,7 @@ describe('SetupPage', () => {
     renderPage();
     expect(screen.getByText(SETUP_COPY.summary(4, 0, 'Player 1'))).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await userEvent.click(countButton('3'));
     await userEvent.type(screen.getByLabelText(SETUP_COPY.nameLabel(1)), 'Haris');
 
     expect(screen.getByText(SETUP_COPY.summary(3, 0, 'Haris'))).toBeTruthy();
@@ -75,7 +80,7 @@ describe('SetupPage', () => {
 
   it('starts the game once every player has a name', async () => {
     const store = renderPage();
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await userEvent.click(countButton('2'));
     const start = screen.getByRole('button', { name: SETUP_COPY.startGame });
     expect(start).toHaveProperty('disabled', true);
 

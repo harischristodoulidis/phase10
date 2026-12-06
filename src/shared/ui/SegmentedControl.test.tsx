@@ -38,4 +38,18 @@ describe('SegmentedControl', () => {
 
     expect(screen.getByRole('button', { name: 'B' })).toBeTruthy();
   });
+
+  it('wraps into 4 columns on phones and 8 from sm up in the wrap layout', () => {
+    render(
+      <SegmentedControl
+        options={OPTIONS}
+        value={3}
+        onChange={() => {}}
+        labelledBy="x"
+        layout="wrap"
+      />
+    );
+
+    expect(screen.getByRole('group').className).toContain('grid-cols-4 sm:grid-cols-8');
+  });
 });

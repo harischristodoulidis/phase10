@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { summarizeRound } from './roundSummary';
+import { outcomeText, summarizeRound } from './roundSummary';
 import { goOut, makeGame, num, skip, wild, withPlayer } from './test/makeGame';
 
 // Ana goes out after laying down; Ben never laid down; Cy did.
@@ -53,5 +53,15 @@ describe('summarizeRound', () => {
 
     expect(results.map((r) => r.outcome.kind)).toEqual(['tied', 'tied', 'tied']);
     expect(tiedPlayers).toHaveLength(3);
+  });
+
+  it('names the final phase of a shorter game in the tie', () => {
+    const game = makeGame([num(5)], { finalPhase: 4 });
+    const ana = withPlayer(game, 'Ana', { phase: 4, hasLaidDown: true, score: 100 });
+    const ben = withPlayer(ana, 'Ben', { phase: 4, hasLaidDown: true, score: 95, hand: [num(1)] });
+    const summary = summarizeRound(goOut(withPlayer(ben, 'Cy', { phase: 2, hand: [num(2)] })));
+
+    expect(summary.finalPhase).toBe(4);
+    expect(outcomeText(summary.results[0].outcome)).toBe('Phase 4 done · tied');
   });
 });

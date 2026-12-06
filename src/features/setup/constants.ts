@@ -13,6 +13,8 @@ export const SETUP_COPY = {
   backLink: 'Rules',
   countHeading: 'Number of players',
   namesHeading: 'Player names',
+  finalPhaseHeading: 'Final phase',
+  finalPhaseNote: (phase: number, label: string) => `Ends after Phase ${phase} · ${label}`,
   orderNote: 'Play order follows this list. The player after the dealer goes first.',
   dealsFirst: 'Deals first',
   summary: (count: number, botCount: number, firstPlayer: string) =>

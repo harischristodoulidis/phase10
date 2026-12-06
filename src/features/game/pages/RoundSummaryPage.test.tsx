@@ -41,7 +41,7 @@ describe('RoundSummaryPage', () => {
     const ben = withPlayer(ana, 'Ben', { phase: 10, hasLaidDown: true, score: 95, hand: [num(1)] });
     renderGame(goOut(ben));
 
-    expect(screen.getByRole('heading', { level: 1, name: ROUND_COPY.tieTitle })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: ROUND_COPY.tieTitle(10) })).toBeTruthy();
     expect(screen.getByText('Ana and Ben replay Phase 10 · Everyone else sits out')).toBeTruthy();
     expect(screen.getByRole('button', { name: ROUND_COPY.tieAction })).toBeTruthy();
   });

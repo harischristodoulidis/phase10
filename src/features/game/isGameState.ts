@@ -1,9 +1,12 @@
 import {
+  isFinalPhase,
+  LAST_PHASE,
   PHASES,
   SEAT_COLORS,
   type BotBrain,
   type GameState,
   type GameView,
+  type PhaseNumber,
   type TurnStep,
 } from '@features/game-engine';
 
@@ -49,14 +52,14 @@ function isCardList(value: unknown): boolean {
   );
 }
 
-function isPlayer(value: unknown): boolean {
+function isPlayer(value: unknown, finalPhase: PhaseNumber): boolean {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     isOneOf(SEAT_COLORS, value.color) &&
     isOneOf(
-      PHASES.map(({ phase }) => phase),
+      PHASES.map(({ phase }) => phase).filter((phase) => phase <= finalPhase),
       value.phase
     ) &&
     typeof value.score === 'number' &&
@@ -105,7 +108,16 @@ function withBotFlags(players: unknown[]): unknown[] {
   );
 }
 
+// Games saved before the final phase could be chosen play to Phase 10.
+function withFinalPhase(value: unknown): unknown {
+  return isRecord(value) && !('finalPhase' in value) ? { ...value, finalPhase: LAST_PHASE } : value;
+}
+
 export function upgradeSavedGame(value: unknown): unknown {
+  return withFinalPhase(upgradeOlderSave(value));
+}
+
+function upgradeOlderSave(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.players)) {
     return value;
   }
@@ -130,10 +142,11 @@ export function isGameState(value: unknown): value is GameState {
   if (!isRecord(value) || !Array.isArray(value.players)) {
     return false;
   }
-  const { players } = value;
+  const { players, finalPhase } = value;
   return (
     players.length >= 2 &&
-    players.every(isPlayer) &&
+    isFinalPhase(finalPhase) &&
+    players.every((player) => isPlayer(player, finalPhase)) &&
     isCardList(value.drawPile) &&
     isCardList(value.discardPile) &&
     isIndex(value.currentPlayerIndex, players.length) &&

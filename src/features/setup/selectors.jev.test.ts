@@ -13,6 +13,7 @@ describe('setup selectors with Jev available', () => {
       playerCount: 3 as const,
       names: ['Ana', '', '', '', '', ''],
       bots: [false, true, true, false, false, false],
+      finalPhase: 10 as const,
     };
 
     expect(selectActiveSeats({ setup, game: null }).map((seat) => seat.brain)).toEqual([

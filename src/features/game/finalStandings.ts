@@ -1,4 +1,9 @@
-import { currentPlayer, type GameState, type Player } from '@features/game-engine';
+import {
+  currentPlayer,
+  type GameState,
+  type PhaseNumber,
+  type Player,
+} from '@features/game-engine';
 
 export type WinReason = 'onlyFinisher' | 'lowestTotal' | 'tiebreak';
 
@@ -12,9 +17,10 @@ export type GameResult = {
   winner: Player;
   reason: WinReason;
   standings: Standing[];
+  finalPhase: PhaseNumber;
 };
 
-// Winner, then Phase 10 finishers by total, then everyone else by phase reached and total.
+// Winner, then final-phase finishers by total, then everyone else by phase reached and total.
 function byRank(a: Standing, b: Standing): number {
   return (
     Number(b.isWinner) - Number(a.isWinner) ||
@@ -36,5 +42,6 @@ export function finalStandings(game: GameState): GameResult {
     winner,
     reason: game.isTiebreak ? 'tiebreak' : otherFinishers > 0 ? 'lowestTotal' : 'onlyFinisher',
     standings: standings.toSorted(byRank),
+    finalPhase: game.finalPhase,
   };
 }

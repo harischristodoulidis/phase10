@@ -7,6 +7,7 @@ import {
   discard,
   draw,
   hit,
+  LAST_PHASE,
   layDown,
   resolveBotMove,
   revealHand,
@@ -15,6 +16,7 @@ import {
   type BotMove,
   type DrawSource,
   type GameState,
+  type PhaseNumber,
   type Result,
   type Seat,
 } from '@features/game-engine';
@@ -38,12 +40,18 @@ export const gameSlice = createSlice({
   initialState: null as GameSliceState,
   reducers: {
     gameStarted: {
-      reducer(state, action: PayloadAction<{ seats: Seat[]; seed: number }>) {
-        const result = startGame(action.payload.seats, action.payload.seed);
+      reducer(
+        state,
+        action: PayloadAction<{ seats: Seat[]; seed: number; finalPhase: PhaseNumber }>
+      ) {
+        const { seats, seed, finalPhase } = action.payload;
+        const result = startGame(seats, seed, finalPhase);
         return result.ok ? result.value : state;
       },
-      prepare(seats: readonly Seat[]) {
-        return { payload: { seats: seats.map((seat) => ({ ...seat })), seed: Date.now() } };
+      prepare(seats: readonly Seat[], finalPhase: PhaseNumber = LAST_PHASE) {
+        return {
+          payload: { seats: seats.map((seat) => ({ ...seat })), seed: Date.now(), finalPhase },
+        };
       },
     },
     // A refused move (say, a bad answer from a remote decider) falls back to the local bot.

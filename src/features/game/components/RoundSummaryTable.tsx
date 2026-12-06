@@ -10,18 +10,19 @@ type RoundSummaryTableProps = {
 };
 
 export function RoundSummaryTable({ round, summary, onDeal }: RoundSummaryTableProps) {
-  const { tiedPlayers, nextDealer } = summary;
+  const { tiedPlayers, nextDealer, finalPhase } = summary;
   const isTiebreak = tiedPlayers.length > 0;
 
   return (
     <SummaryTable
       status={ROUND_COPY.status(round)}
-      title={isTiebreak ? ROUND_COPY.tieTitle : ROUND_COPY.title(summary.wentOut.name)}
+      title={isTiebreak ? ROUND_COPY.tieTitle(finalPhase) : ROUND_COPY.title(summary.wentOut.name)}
       subtitle={
         isTiebreak
           ? ROUND_COPY.tieDetails(
               tiedPlayers.map((player) => player.name),
-              tiedPlayers.length < summary.results.length
+              tiedPlayers.length < summary.results.length,
+              finalPhase
             )
           : ROUND_COPY.details(nextDealer.name, round + 1)
       }

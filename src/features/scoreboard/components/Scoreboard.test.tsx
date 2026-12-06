@@ -14,7 +14,14 @@ const PLAYERS: ScoreboardPlayer[] = [
 ];
 
 function renderBoard(nextPlayerId: string | null = 'p2') {
-  render(<Scoreboard players={PLAYERS} currentPlayerId="p1" nextPlayerId={nextPlayerId} />);
+  render(
+    <Scoreboard
+      players={PLAYERS}
+      currentPlayerId="p1"
+      nextPlayerId={nextPlayerId}
+      finalPhase={10}
+    />
+  );
 }
 
 describe('Scoreboard', () => {

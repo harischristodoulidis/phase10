@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { getPhase, PHASES, phaseCardCount } from './phases';
+import { FINAL_PHASES, getPhase, isFinalPhase, LAST_PHASE, PHASES, phaseCardCount } from './phases';
 import type { GroupType } from './types';
 
 const EXPECTED: readonly (readonly [GroupType, number][])[] = [
@@ -55,5 +55,20 @@ describe('getPhase', () => {
     expect(getPhase(1).label).toBe('2 sets of 3');
     expect(getPhase(8).label).toBe('7 cards of one color');
     expect(getPhase(10).phase).toBe(10);
+  });
+});
+
+describe('final phases', () => {
+  it('lets a game end on Phase 3 to Phase 10', () => {
+    expect(FINAL_PHASES).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(LAST_PHASE).toBe(PHASES.length);
+  });
+
+  it.each([3, 10])('accepts %s as a final phase', (phase) => {
+    expect(isFinalPhase(phase)).toBe(true);
+  });
+
+  it.each([1, 2, 11, 3.5, '5', null])('rejects %s as a final phase', (phase) => {
+    expect(isFinalPhase(phase)).toBe(false);
   });
 });

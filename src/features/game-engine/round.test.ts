@@ -234,6 +234,98 @@ describe('ending a round', () => {
   });
 });
 
+describe('a shorter game', () => {
+  function goOut(players: GameState['players']): GameState {
+    const state = makeState({ players, finalPhase: 5 });
+    return unwrap(discard(state, players[0].hand[0].id));
+  }
+
+  it('starts on Phase 10 by default and keeps the chosen final phase', () => {
+    expect(unwrap(startGame(seats(2), 1)).finalPhase).toBe(10);
+    expect(unwrap(startGame(seats(2), 1, 3)).finalPhase).toBe(3);
+  });
+
+  it.each([2, 11])('rejects %i as the final phase', (finalPhase) => {
+    // @ts-expect-error: out-of-range phases are refused at runtime too.
+    expect(startGame(seats(2), 1, finalPhase)).toEqual({
+      ok: false,
+      reason: 'Choose a final phase from 3 to 10.',
+    });
+  });
+
+  it('moves a player from Phase 4 to the final Phase 5 without ending the game', () => {
+    const next = goOut([
+      makePlayer('Haris', { hand: [num(5)], hasLaidDown: true, phase: 4 }),
+      makePlayer('Maria'),
+    ]);
+
+    expect(next.players[0].phase).toBe(5);
+    expect([next.view, next.winnerId]).toEqual(['roundSummary', null]);
+  });
+
+  it('ends the game when a player completes the final phase', () => {
+    const next = goOut([
+      makePlayer('Haris', { hand: [num(5)], hasLaidDown: true, phase: 3 }),
+      makePlayer('Maria', { hand: [num(2)], hasLaidDown: true, phase: 5 }),
+    ]);
+
+    expect([next.view, next.winnerId, next.finisherIds]).toEqual(['gameOver', 'Maria', ['Maria']]);
+    expect(next.players[1].phase).toBe(5);
+  });
+
+  it('gives the win to the lower total when two players complete the final phase', () => {
+    const next = goOut([
+      makePlayer('Haris', { hand: [num(5)], hasLaidDown: true, phase: 5, score: 100 }),
+      makePlayer('Maria', { hand: [num(1)], hasLaidDown: true, phase: 5, score: 40 }),
+    ]);
+
+    expect([next.view, next.winnerId]).toEqual(['gameOver', 'Maria']);
+  });
+
+  it('starts a tiebreak on the final phase when the finishers tie', () => {
+    const next = goOut([
+      makePlayer('Haris', { hand: [num(5)], hasLaidDown: true, phase: 5, score: 100 }),
+      makePlayer('Maria', { hand: [num(1)], hasLaidDown: true, phase: 5, score: 95 }),
+      makePlayer('Sam', { hand: [num(2)], phase: 2 }),
+    ]);
+
+    expect([next.view, next.isTiebreak]).toEqual(['roundSummary', true]);
+    expect(next.players.map((p) => [p.phase, p.isSittingOut])).toEqual([
+      [5, false],
+      [5, false],
+      [2, true],
+    ]);
+  });
+
+  it('keeps the final phase from round to round and through the tiebreak deal', () => {
+    const tied = goOut([
+      makePlayer('Haris', { hand: [num(5)], hasLaidDown: true, phase: 5, score: 100 }),
+      makePlayer('Maria', { hand: [num(1)], hasLaidDown: true, phase: 5, score: 95 }),
+      makePlayer('Sam', { hand: [num(2)], phase: 2 }),
+    ]);
+    const tiebreak = unwrap(startNextRound(tied));
+
+    expect(tiebreak.finalPhase).toBe(5);
+    expect(tiebreak.players.map((p) => [p.phase, p.hand.length])).toEqual([
+      [5, HAND_SIZE],
+      [5, HAND_SIZE],
+      [2, 0],
+    ]);
+  });
+
+  it('gives a shorter game to the first tied player to go out in the tiebreak', () => {
+    const players = [
+      makePlayer('Haris', { hand: nums(1, 2), phase: 5, score: 100 }),
+      makePlayer('Maria', { hand: [num(4)], phase: 5, score: 100 }),
+      makePlayer('Sam', { phase: 2, isSittingOut: true }),
+    ];
+    const state = makeState({ players, isTiebreak: true, finalPhase: 5, currentPlayerIndex: 1 });
+    const next = unwrap(discard(state, players[1].hand[0].id));
+
+    expect([next.view, next.winnerId, next.finalPhase]).toEqual(['gameOver', 'Maria', 5]);
+  });
+});
+
 describe('Phase 10 tiebreak', () => {
   function tiedGame(): GameState {
     const players = [

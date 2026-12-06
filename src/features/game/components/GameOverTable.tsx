@@ -26,7 +26,7 @@ export function GameOverTable({ round, result, onNewGame }: GameOverTableProps) 
             <CardFace
               key={tone}
               tone={tone}
-              label={GAME_OVER_COPY.cardLabel}
+              label={String(result.finalPhase)}
               className={rotation}
             />
           ))}
@@ -34,7 +34,7 @@ export function GameOverTable({ round, result, onNewGame }: GameOverTableProps) 
       }
       status={GAME_OVER_COPY.status(round)}
       title={GAME_OVER_COPY.title(result.winner.name)}
-      subtitle={GAME_OVER_COPY.reasons[result.reason]}
+      subtitle={GAME_OVER_COPY.reasons[result.reason](result.finalPhase)}
       listTitle={GAME_OVER_COPY.standingsTitle}
       actionLabel={GAME_OVER_COPY.action}
       onAction={onNewGame}
@@ -45,7 +45,11 @@ export function GameOverTable({ round, result, onNewGame }: GameOverTableProps) 
           key={player.id}
           player={player}
           badge={isWinner ? GAME_OVER_COPY.winner : null}
-          detail={hasFinished ? GAME_OVER_COPY.finished : GAME_OVER_COPY.reached(player.phase)}
+          detail={
+            hasFinished
+              ? GAME_OVER_COPY.finished(result.finalPhase)
+              : GAME_OVER_COPY.reached(player.phase)
+          }
           value={String(player.score)}
           caption={GAME_OVER_COPY.points}
         />

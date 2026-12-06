@@ -4,10 +4,18 @@ import { isSetupState, upgradeSavedSetup } from './isSetupState';
 
 const names = ['A', 'B', '', '', '', ''];
 const bots = [false, true, false, false, false, false];
+const finalPhase = 10;
 
 describe('isSetupState', () => {
   it('accepts a valid setup state', () => {
-    expect(isSetupState({ playerCount: 2, names, bots })).toBe(true);
+    expect(isSetupState({ playerCount: 2, names, bots, finalPhase })).toBe(true);
+    expect(isSetupState({ playerCount: 2, names, bots, finalPhase: 3 })).toBe(true);
+  });
+
+  it('rejects a final phase outside 3–10', () => {
+    expect(isSetupState({ playerCount: 2, names, bots, finalPhase: 2 })).toBe(false);
+    expect(isSetupState({ playerCount: 2, names, bots, finalPhase: 11 })).toBe(false);
+    expect(isSetupState({ playerCount: 2, names, bots })).toBe(false);
   });
 
   it('rejects a player count outside 2–6', () => {
@@ -40,8 +48,17 @@ describe('upgradeSavedSetup', () => {
     expect(isSetupState(upgradeSavedSetup({ playerCount: 2, names }))).toBe(true);
   });
 
+  it('plays to Phase 10 in a setup saved before the final phase could be chosen', () => {
+    expect(upgradeSavedSetup({ playerCount: 2, names, bots })).toEqual({
+      playerCount: 2,
+      names,
+      bots,
+      finalPhase: 10,
+    });
+  });
+
   it('leaves current setups and junk alone', () => {
-    const setup = { playerCount: 2, names, bots };
+    const setup = { playerCount: 2, names, bots, finalPhase: 5 };
 
     expect(upgradeSavedSetup(setup)).toBe(setup);
     expect(upgradeSavedSetup(42)).toBe(42);

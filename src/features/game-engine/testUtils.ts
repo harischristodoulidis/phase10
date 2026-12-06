@@ -67,6 +67,7 @@ export function makeState(overrides: Partial<GameState> = {}): GameState {
     winnerId: null,
     isTiebreak: false,
     finisherIds: [],
+    finalPhase: 10,
     ...overrides,
   };
 }

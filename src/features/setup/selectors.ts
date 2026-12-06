@@ -2,11 +2,13 @@ import { createSelector } from '@reduxjs/toolkit';
 
 import type { RootState } from '@app/store';
 import { isJevAvailable } from '@features/game';
-import type { BotBrain, PlayerCount, Seat } from '@features/game-engine';
+import type { BotBrain, PhaseNumber, PlayerCount, Seat } from '@features/game-engine';
 
 import { SETUP_COPY } from './constants';
 
 export const selectPlayerCount = (state: RootState): PlayerCount => state.setup.playerCount;
+
+export const selectFinalPhase = (state: RootState): PhaseNumber => state.setup.finalPhase;
 
 const selectNames = (state: RootState) => state.setup.names;
 

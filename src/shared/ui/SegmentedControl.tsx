@@ -4,7 +4,13 @@ type SegmentedControlProps<T extends string | number> = {
   onChange: (value: T) => void;
   labelledBy: string;
   getLabel?: (option: T) => string;
+  layout?: 'row' | 'wrap';
 };
+
+const LAYOUTS = {
+  row: 'auto-cols-fr grid-flow-col',
+  wrap: 'grid-cols-4 sm:grid-cols-8',
+} as const;
 
 export function SegmentedControl<T extends string | number>({
   options,
@@ -12,13 +18,10 @@ export function SegmentedControl<T extends string | number>({
   onChange,
   labelledBy,
   getLabel = String,
+  layout = 'row',
 }: SegmentedControlProps<T>) {
   return (
-    <div
-      role="group"
-      aria-labelledby={labelledBy}
-      className="grid auto-cols-fr grid-flow-col gap-2.5"
-    >
+    <div role="group" aria-labelledby={labelledBy} className={`grid gap-2.5 ${LAYOUTS[layout]}`}>
       {options.map((option) => {
         const isSelected = option === value;
         return (

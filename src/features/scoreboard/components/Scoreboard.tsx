@@ -1,3 +1,5 @@
+import type { PhaseNumber } from '@features/game-engine';
+
 import { ROW_GRID, SCOREBOARD_COPY } from '../constants';
 import type { ScoreboardPlayer } from '../types';
 import { PhaseProgress } from './PhaseProgress';
@@ -7,6 +9,7 @@ type ScoreboardProps = {
   players: readonly ScoreboardPlayer[];
   currentPlayerId: string;
   nextPlayerId: string | null;
+  finalPhase: PhaseNumber;
   className?: string;
 };
 
@@ -14,6 +17,7 @@ export function Scoreboard({
   players,
   currentPlayerId,
   nextPlayerId,
+  finalPhase,
   className = '',
 }: ScoreboardProps) {
   const current = players.find((player) => player.id === currentPlayerId);
@@ -51,7 +55,7 @@ export function Scoreboard({
           <span className="text-[13px] font-semibold text-muted">
             {SCOREBOARD_COPY.progressTitle}
           </span>
-          <PhaseProgress name={current.name} phase={current.phase} />
+          <PhaseProgress name={current.name} phase={current.phase} total={finalPhase} />
           {next !== undefined && (
             <span className="text-[13px] text-muted">{SCOREBOARD_COPY.nextUp(next.name)}</span>
           )}

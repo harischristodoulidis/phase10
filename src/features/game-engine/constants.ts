@@ -7,5 +7,6 @@ export const WILD_COUNT = 8;
 export const SKIP_COUNT = 4;
 export const DECK_SIZE =
   CARD_COLORS.length * CARD_VALUES.length * COPIES_PER_NUMBER + WILD_COUNT + SKIP_COUNT;
+export const MIN_FINAL_PHASE = 3;
 export const MIN_CARD_VALUE = Math.min(...CARD_VALUES);
 export const MAX_CARD_VALUE = Math.max(...CARD_VALUES);

@@ -73,4 +73,5 @@ export type GameState = {
   winnerId: string | null;
   isTiebreak: boolean;
   finisherIds: string[];
+  finalPhase: PhaseNumber;
 };

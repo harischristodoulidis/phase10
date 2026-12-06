@@ -10,6 +10,7 @@ const validSetup = {
   playerCount: 3,
   names,
   bots: [false, true, false, false, false, false],
+  finalPhase: 7,
 };
 const seats = [
   { name: 'A', isBot: false },
@@ -29,7 +30,7 @@ describe('store persistence', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ setup: { playerCount: 3, names } }));
 
     expect(loadPersistedState()).toEqual({
-      setup: { playerCount: 3, names, bots: names.map(() => false) },
+      setup: { playerCount: 3, names, bots: names.map(() => false), finalPhase: 10 },
     });
   });
 
@@ -92,5 +93,19 @@ describe('store persistence', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ game: { ...game, players: oldPlayers } }));
 
     expect(loadPersistedState().game?.players.map((p) => p.isBot)).toEqual([false, false]);
+  });
+
+  it('loads a game saved before the final phase could be chosen as a game to Phase 10', () => {
+    const store = makeStore();
+    store.dispatch(gameStarted(seats, 4));
+    const { game } = store.getState();
+    if (game === null) {
+      throw new Error('No game started.');
+    }
+    const { finalPhase, ...oldGame } = game;
+    expect(finalPhase).toBe(4);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ game: oldGame }));
+
+    expect(loadPersistedState().game?.finalPhase).toBe(10);
   });
 });

@@ -3,6 +3,7 @@ import {
   handPoints,
   leftOf,
   type GameState,
+  type PhaseNumber,
   type Player,
 } from '@features/game-engine';
 
@@ -13,7 +14,7 @@ import { ROUND_COPY } from './constants';
 export type RoundOutcome =
   | { kind: 'advanced'; from: number; to: number }
   | { kind: 'repeats'; phase: number }
-  | { kind: 'tied' }
+  | { kind: 'tied'; phase: PhaseNumber }
   | { kind: 'sitsOut' };
 
 export type RoundResult = {
@@ -28,11 +29,12 @@ export type RoundSummary = {
   results: RoundResult[];
   nextDealer: Player;
   tiedPlayers: Player[];
+  finalPhase: PhaseNumber;
 };
 
-function outcomeOf(player: Player, isTiebreak: boolean): RoundOutcome {
-  if (isTiebreak) {
-    return { kind: player.isSittingOut ? 'sitsOut' : 'tied' };
+function outcomeOf(player: Player, game: GameState): RoundOutcome {
+  if (game.isTiebreak) {
+    return player.isSittingOut ? { kind: 'sitsOut' } : { kind: 'tied', phase: game.finalPhase };
   }
   if (!player.hasLaidDown) {
     return { kind: 'repeats', phase: player.phase };
@@ -47,7 +49,7 @@ export function outcomeText(outcome: RoundOutcome): string {
     case 'repeats':
       return ROUND_COPY.repeats(outcome.phase);
     case 'tied':
-      return ROUND_COPY.tied;
+      return ROUND_COPY.tied(outcome.phase);
     case 'sitsOut':
       return ROUND_COPY.sitsOut;
     default:
@@ -64,9 +66,10 @@ export function summarizeRound(game: GameState): RoundSummary {
       player,
       wentOut: player.id === wentOut.id,
       points: handPoints(player.hand),
-      outcome: outcomeOf(player, game.isTiebreak),
+      outcome: outcomeOf(player, game),
     })),
     nextDealer: game.players[leftOf(game.dealerIndex, game.players.length)],
     tiedPlayers: game.isTiebreak ? game.players.filter((player) => !player.isSittingOut) : [],
+    finalPhase: game.finalPhase,
   };
 }

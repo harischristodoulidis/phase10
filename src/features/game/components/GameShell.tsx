@@ -49,6 +49,7 @@ export function GameShell({
             players={game.players}
             currentPlayerId={highlightedPlayerId ?? player.id}
             nextPlayerId={nextPlayerId}
+            finalPhase={game.finalPhase}
             className="min-w-0 flex-[1_1_280px]"
           />
         </div>

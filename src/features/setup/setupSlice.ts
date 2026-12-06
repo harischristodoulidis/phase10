@@ -1,6 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { PlayerCount } from '@features/game-engine';
+import {
+  isFinalPhase,
+  LAST_PHASE,
+  type PhaseNumber,
+  type PlayerCount,
+} from '@features/game-engine';
 
 import { DEFAULT_PLAYER_COUNT, MAX_PLAYERS } from './constants';
 import type { SetupState } from './types';
@@ -9,6 +14,7 @@ const initialState: SetupState = {
   playerCount: DEFAULT_PLAYER_COUNT,
   names: Array.from({ length: MAX_PLAYERS }, () => ''),
   bots: Array.from({ length: MAX_PLAYERS }, () => false),
+  finalPhase: LAST_PHASE,
 };
 
 function isSeat(seat: number): boolean {
@@ -34,12 +40,22 @@ export const setupSlice = createSlice({
         state.bots[seat] = !state.bots[seat];
       }
     },
+    finalPhaseChanged(state, action: PayloadAction<PhaseNumber>) {
+      if (isFinalPhase(action.payload)) {
+        state.finalPhase = action.payload;
+      }
+    },
     setupReset() {
       return initialState;
     },
   },
 });
 
-export const { playerBotToggled, playerCountChanged, playerNameChanged, setupReset } =
-  setupSlice.actions;
+export const {
+  finalPhaseChanged,
+  playerBotToggled,
+  playerCountChanged,
+  playerNameChanged,
+  setupReset,
+} = setupSlice.actions;
 export const setupReducer = setupSlice.reducer;
